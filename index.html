@@ -50,7 +50,7 @@
     .kpi-val { font-size: 28px; font-weight: 700; color: var(--gold); }
     .grid-2 {
       display: grid;
-      grid-template-columns: 1.3fr 1fr;
+      grid-template-columns: 1.2fr 1fr;
       gap: 14px;
       margin-bottom: 14px;
     }
@@ -61,6 +61,11 @@
       color: var(--gold);
     }
     .muted { color: var(--muted); font-size: 13px; }
+    .chart-box {
+      position: relative;
+      height: 260px;
+      width: 100%;
+    }
     .matrix-wrap { overflow-x: auto; }
     table {
       width: 100%;
@@ -75,7 +80,7 @@
     }
     th { background: #243746; color: var(--text); }
     .cell-ok { background: rgba(94, 194, 139, 0.22); color: var(--ok); }
-    .cell-empty { color: var(--muted); }
+    .cell-miss { background: rgba(229, 184, 75, 0.18); color: var(--warn); }
     .list { margin: 0; padding-right: 18px; line-height: 1.9; font-size: 13px; }
     @media (max-width: 900px) {
       .kpis { grid-template-columns: repeat(2, 1fr); }
@@ -98,16 +103,14 @@
 
   <div class="grid-2">
     <div class="card">
-      <h3 class="section-title">۱. مسیر کلی زندگی (مقایسه حوزه‌ها)</h3>
-      <canvas id="pacingChart" height="150"></canvas>
-      <div class="muted" id="pacingNote" style="margin-top:8px;">
-        نمودار زمانیِ هدف/واقعیت نیازمند سری زمانی از Apps Script است.
-      </div>
+      <h3 class="section-title">۱. مسیر کلی زندگی (هدف در برابر واقعیت)</h3>
+      <div class="chart-box"><canvas id="pacingChart"></canvas></div>
+      <div class="muted" id="pacingNote" style="margin-top:8px;"></div>
     </div>
 
     <div class="card">
       <h3 class="section-title">۳. AONE و پروژه‌ها</h3>
-      <canvas id="projectsChart" height="150"></canvas>
+      <div class="chart-box"><canvas id="projectsChart"></canvas></div>
       <ul class="list" id="projectsList" style="margin-top:10px;"></ul>
     </div>
   </div>
@@ -117,12 +120,8 @@
     <div class="muted" id="habitsSummary" style="margin-bottom:10px;">در حال دریافت...</div>
     <div class="matrix-wrap">
       <table id="habitsMatrix">
-        <thead>
-          <tr><th>عادت</th><th>وضعیت ثبت</th></tr>
-        </thead>
-        <tbody>
-          <tr><td colspan="2" class="muted">نیازمند دریافت اطلاعات روزانه از Apps Script</td></tr>
-        </tbody>
+        <thead><tr><th>عادت</th><th>وضعیت</th></tr></thead>
+        <tbody><tr><td colspan="2" class="muted">در حال دریافت...</td></tr></tbody>
       </table>
     </div>
   </div>
@@ -134,6 +133,11 @@
       if (typeof v === "number") return v;
       const n = parseFloat(String(v || "").replace("%", ""));
       return Number.isFinite(n) ? n : 0;
+    }
+
+    function isExcludedProject(title) {
+      const t = String(title || "").toLowerCase();
+      return t.includes("اصفهان") || t.includes("ملک مادری") || t.includes("ستارخان");
     }
 
     async function init() {
@@ -154,49 +158,115 @@
         document.getElementById("kpiAone").textContent = aone + "%";
         document.getElementById("kpiIndependent").textContent = independent + "%";
 
-        // ۱. نمودار مسیر کلی / مقایسه حوزه‌ها
-        new Chart(document.getElementById("pacingChart"), {
-          type: "bar",
-          data: {
-            labels: ["پیشرفت کل", "شخصی", "AONE", "مستقل"],
-            datasets: [{
-              label: "درصد پیشرفت فعلی",
-              data: [total, personal, aone, independent],
-              backgroundColor: ["#CBB470", "#5ec28b", "#e5b84b", "#64b5f6"]
-            }]
-          },
-          options: {
-            responsive: true,
-            scales: {
-              y: { beginAtZero: true, max: 100, ticks: { color: "#e8eef5" } },
-              x: { ticks: { color: "#e8eef5" } }
-            },
-            plugins: { legend: { labels: { color: "#e8eef5" } } }
+        // ۱. مسیر کلی زندگی: اگر سری زمانی (goal/actual) از Apps Script آمد، خطی می‌کشد؛ وگرنه مقایسه‌ی فعلی
+        const pacing = data.pacing || {};
+        const pacingCtx = document.getElementById("pacingChart");
+        if (Array.isArray(pacing.labels) && pacing.labels.length && Array.isArray(pacing.actual)) {
+          const datasets = [{
+            label: "پیشرفت واقعی",
+            data: pacing.actual.map(toNum),
+            borderColor: "#5ec28b",
+            backgroundColor: "rgba(94,194,139,0.2)",
+            tension: 0.25
+          }];
+          if (Array.isArray(pacing.goal) && pacing.goal.length) {
+            datasets.unshift({
+              label: "مسیر برنامه‌ریزی‌شده (هدف)",
+              data: pacing.goal.map(toNum),
+              borderColor: "#64b5f6",
+              borderDash: [6, 6],
+              tension: 0.2
+            });
           }
-        });
+          new Chart(pacingCtx, {
+            type: "line",
+            data: { labels: pacing.labels, datasets },
+            options: {
+              responsive: true,
+              maintainAspectRatio: false,
+              scales: {
+                y: { beginAtZero: true, max: 100, ticks: { color: "#e8eef5" } },
+                x: { ticks: { color: "#e8eef5" } }
+              },
+              plugins: { legend: { labels: { color: "#e8eef5" } } }
+            }
+          });
+          document.getElementById("pacingNote").textContent = "نمایش سری زمانی واقعی از Apps Script.";
+        } else {
+          new Chart(pacingCtx, {
+            type: "bar",
+            data: {
+              labels: ["پیشرفت کل", "شخصی", "AONE", "مستقل"],
+              datasets: [{
+                label: "درصد پیشرفت فعلی",
+                data: [total, personal, aone, independent],
+                backgroundColor: ["#CBB470", "#5ec28b", "#e5b84b", "#64b5f6"]
+              }]
+            },
+            options: {
+              responsive: true,
+              maintainAspectRatio: false,
+              scales: {
+                y: { beginAtZero: true, max: 100, ticks: { color: "#e8eef5" } },
+                x: { ticks: { color: "#e8eef5" } }
+              },
+              plugins: { legend: { labels: { color: "#e8eef5" } } }
+            }
+          });
+          document.getElementById("pacingNote").textContent =
+            "برای خط هدف/واقعیت، سری زمانی باید در doGet اضافه شود (فعلاً درصدهای لحظه‌ای نمایش داده می‌شود).";
+        }
 
-        // ۲. عادت‌ها
+        // ۲. عادت‌ها: پشتیبانی از خلاصه قدیمی + ماتریس روزانه واقعی اگر موجود باشد
         const habits = data.habits || {};
+        const summaryText = habits.summary || data.habitsSummary || "";
+        const daysCount = habits.daysCount ?? data.daysCount ?? "نامشخص";
+
         const habitNames = Array.isArray(habits.items)
           ? habits.items
-          : (typeof habits.summary === "string" ? habits.summary.split("،").map(s => s.trim()).filter(Boolean) : []);
-        const logDays = habits.daysCount ?? data.daysCount ?? "نیازمند دریافت اطلاعات";
+          : (typeof summaryText === "string"
+              ? summaryText.replace(/^عادت‌ها:\s*/i, "").split("،").map(s => s.trim()).filter(Boolean)
+              : []);
 
         document.getElementById("habitsSummary").textContent =
-          `عادت‌ها: ${habitNames.length ? habitNames.join("، ") : "نیازمند دریافت اطلاعات"} | تعداد روزهای دارای لاگ: ${logDays}`;
+          `عادت‌ها: ${habitNames.length ? habitNames.join("، ") : "نیازمند دریافت اطلاعات"} | تعداد روزهای دارای لاگ: ${daysCount}`;
 
-        if (habitNames.length) {
-          const tbody = document.querySelector("#habitsMatrix tbody");
+        const matrix = habits.matrix; // انتظار: [{ name: "ورزش", days: [1,0,1,...] }]
+        const thead = document.querySelector("#habitsMatrix thead");
+        const tbody = document.querySelector("#habitsMatrix tbody");
+
+        if (Array.isArray(matrix) && matrix.length && Array.isArray(matrix[0].days)) {
+          const dayCount = matrix[0].days.length;
+          thead.innerHTML = `<tr><th>عادت</th>${Array.from({ length: dayCount }, (_, i) => `<th>${i + 1}</th>`).join("")}</tr>`;
+          tbody.innerHTML = matrix.map(row => `
+            <tr>
+              <td style="text-align:right;">${row.name || "—"}</td>
+              ${row.days.map(d => {
+                if (d === 1 || d === true) return `<td class="cell-ok">✓</td>`;
+                if (d === 0 || d === false) return `<td class="cell-miss">✕</td>`;
+                return `<td class="muted">—</td>`;
+              }).join("")}
+            </tr>
+          `).join("");
+        } else if (habitNames.length) {
+          thead.innerHTML = `<tr><th>عادت</th><th>وضعیت</th></tr>`;
           tbody.innerHTML = habitNames.map(name => `
             <tr>
               <td style="text-align:right;">${name}</td>
-              <td class="cell-ok">ثبت‌شده (جزئیات روزانه نیازمند دریافت اطلاعات)</td>
+              <td class="cell-ok">ثبت‌شده (ماتریس روزانه نیازمند دریافت اطلاعات از Apps Script)</td>
             </tr>
           `).join("");
+        } else {
+          tbody.innerHTML = `<tr><td colspan="2" class="muted">نیازمند دریافت اطلاعات</td></tr>`;
         }
 
-        // ۳. پروژه‌ها
-        const projects = Array.isArray(data.projects) ? data.projects : [];
+        // ۳. پروژه‌ها (بدون موارد مستثنی‌شده)
+        const rawProjects = Array.isArray(data.projects) ? data.projects : [];
+        const projects = rawProjects.filter(p => {
+          const title = typeof p === "string" ? p : (p.name || p.title || "");
+          return !isExcludedProject(title);
+        });
+
         const listEl = document.getElementById("projectsList");
         if (projects.length) {
           listEl.innerHTML = projects.map(p => {
@@ -208,16 +278,20 @@
           new Chart(document.getElementById("projectsChart"), {
             type: "doughnut",
             data: {
-              labels: projects.slice(0, 5).map((p, i) => (p.name || p.title || `مورد ${i + 1}`)),
+              labels: projects.map((p, i) => (p.name || p.title || `مورد ${i + 1}`)),
               datasets: [{
-                data: projects.slice(0, 5).map(p => toNum(p.progress)),
+                data: projects.map(p => Math.max(toNum(p.progress), 1)),
                 backgroundColor: ["#CBB470", "#5ec28b", "#e5b84b", "#64b5f6", "#e06c75"]
               }]
             },
-            options: { plugins: { legend: { labels: { color: "#e8eef5" } } } }
+            options: {
+              responsive: true,
+              maintainAspectRatio: false,
+              plugins: { legend: { position: "bottom", labels: { color: "#e8eef5", boxWidth: 12 } } }
+            }
           });
         } else {
-          listEl.innerHTML = `<li class="muted">نیازمند دریافت اطلاعات</li>`;
+          listEl.innerHTML = `<li class="muted">پروژه فعالی برای نمایش ثبت نشده است.</li>`;
         }
       } catch (err) {
         document.getElementById("lastUpdate").textContent = "خطا در دریافت اطلاعات";
