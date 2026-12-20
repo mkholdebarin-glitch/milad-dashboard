@@ -291,7 +291,7 @@
           }
         });
 
-        // لیست و نمودار مستقل از AONE
+        // مستقل از AONE -> نمودار ستونی (bar)
         const indListEl = document.getElementById("independentList");
         if (independentItems.length) {
           indListEl.innerHTML = independentItems.map(p =>
@@ -299,39 +299,13 @@
           ).join("");
 
           new Chart(document.getElementById("independentChart"), {
-            type: "doughnut",
+            type: "bar",
             data: {
               labels: independentItems.map((p, i) => p.title || `مورد ${i + 1}`),
               datasets: [{
-                data: independentItems.map(p => Math.max(toNum(p.pct), 1)),
-                backgroundColor: ["#CBB470", "#5ec28b", "#e5b84b", "#64b5f6", "#e06c75"]
-              }]
-            },
-            options: {
-              responsive: true,
-              maintainAspectRatio: false,
-              plugins: { legend: { position: "bottom", labels: { color: "#e8eef5", boxWidth: 12 } } }
-            }
-          });
-        } else {
-          indListEl.innerHTML = `<li class="muted">موردی برای مستقل از AONE ثبت نشده است.</li>`;
-        }
-
-        // لیست و نمودار AONE
-        const aoneListEl = document.getElementById("aoneList");
-        if (aoneItems.length) {
-          aoneListEl.innerHTML = aoneItems.map(item =>
-            `<li>${item.title}${item.pct != null ? ` — ${item.pct}%` : ""}</li>`
-          ).join("");
-
-          new Chart(document.getElementById("aoneChart"), {
-            type: "bar",
-            data: {
-              labels: aoneItems.map((item, i) => item.title || `مورد ${i + 1}`),
-              datasets: [{
-                label: "درصد پیشرفت AONE",
-                data: aoneItems.map(item => toNum(item.pct)),
-                backgroundColor: "#CBB470"
+                label: "درصد پیشرفت مستقل از AONE",
+                data: independentItems.map(p => toNum(p.pct)),
+                backgroundColor: "#64b5f6"
               }]
             },
             options: {
@@ -342,6 +316,32 @@
                 x: { ticks: { color: "#e8eef5" } }
               },
               plugins: { legend: { labels: { color: "#e8eef5" } } }
+            }
+          });
+        } else {
+          indListEl.innerHTML = `<li class="muted">موردی برای مستقل از AONE ثبت نشده است.</li>`;
+        }
+
+        // AONE -> نمودار دایره‌ای (doughnut)
+        const aoneListEl = document.getElementById("aoneList");
+        if (aoneItems.length) {
+          aoneListEl.innerHTML = aoneItems.map(item =>
+            `<li>${item.title}${item.pct != null ? ` — ${item.pct}%` : ""}</li>`
+          ).join("");
+
+          new Chart(document.getElementById("aoneChart"), {
+            type: "doughnut",
+            data: {
+              labels: aoneItems.map((item, i) => item.title || `مورد ${i + 1}`),
+              datasets: [{
+                data: aoneItems.map(item => Math.max(toNum(item.pct), 1)),
+                backgroundColor: ["#CBB470", "#5ec28b", "#e5b84b", "#64b5f6", "#e06c75"]
+              }]
+            },
+            options: {
+              responsive: true,
+              maintainAspectRatio: false,
+              plugins: { legend: { position: "bottom", labels: { color: "#e8eef5", boxWidth: 12 } } }
             }
           });
         } else {
