@@ -98,31 +98,39 @@
     <div class="card"><div class="kpi-title">پیشرفت کل</div><div class="kpi-val" id="kpiTotal">—</div></div>
     <div class="card"><div class="kpi-title">شخصی</div><div class="kpi-val" id="kpiPersonal">—</div></div>
     <div class="card"><div class="kpi-title">AONE</div><div class="kpi-val" id="kpiAone">—</div></div>
-    <div class="card"><div class="kpi-title">مستقل</div><div class="kpi-val" id="kpiIndependent">—</div></div>
+    <div class="card"><div class="kpi-title">مستقل از AONE</div><div class="kpi-val" id="kpiIndependent">—</div></div>
   </div>
 
   <div class="grid-2">
     <div class="card">
-      <h3 class="section-title">۱. مسیر کلی زندگی (هدف در برابر واقعیت)</h3>
+      <h3 class="section-title">مسیر کلی زندگی</h3>
       <div class="chart-box"><canvas id="pacingChart"></canvas></div>
       <div class="muted" id="pacingNote" style="margin-top:8px;"></div>
     </div>
 
     <div class="card">
-      <h3 class="section-title">۳. AONE و پروژه‌ها</h3>
-      <div class="chart-box"><canvas id="projectsChart"></canvas></div>
-      <ul class="list" id="projectsList" style="margin-top:10px;"></ul>
+      <h3 class="section-title">مستقل از AONE</h3>
+      <div class="chart-box"><canvas id="independentChart"></canvas></div>
+      <ul class="list" id="independentList" style="margin-top:10px;"></ul>
     </div>
   </div>
 
-  <div class="card">
-    <h3 class="section-title">۲. عادت‌ها و سلامت</h3>
-    <div class="muted" id="habitsSummary" style="margin-bottom:10px;">در حال دریافت...</div>
-    <div class="matrix-wrap">
-      <table id="habitsMatrix">
-        <thead><tr><th>عادت</th><th>وضعیت</th></tr></thead>
-        <tbody><tr><td colspan="2" class="muted">در حال دریافت...</td></tr></tbody>
-      </table>
+  <div class="grid-2">
+    <div class="card">
+      <h3 class="section-title">AONE</h3>
+      <div class="chart-box"><canvas id="aoneChart"></canvas></div>
+      <ul class="list" id="aoneList" style="margin-top:10px;"></ul>
+    </div>
+
+    <div class="card">
+      <h3 class="section-title">عادت‌ها و سلامت</h3>
+      <div class="muted" id="habitsSummary" style="margin-bottom:10px;">در حال دریافت...</div>
+      <div class="matrix-wrap">
+        <table id="habitsMatrix">
+          <thead><tr><th>عادت</th><th>وضعیت</th></tr></thead>
+          <tbody><tr><td colspan="2" class="muted">در حال دریافت...</td></tr></tbody>
+        </table>
+      </div>
     </div>
   </div>
 
@@ -135,9 +143,17 @@
       return Number.isFinite(n) ? n : 0;
     }
 
-    function isExcludedProject(title) {
+    function isAoneItem(title) {
       const t = String(title || "").toLowerCase();
-      return t.includes("اصفهان") || t.includes("ملک مادری") || t.includes("ستارخان");
+      return t.includes("aone") || t.includes("زیرساخت");
+    }
+
+    function normalizeIndependentLabel(title) {
+      const t = String(title || "").trim();
+      if ((t.includes("کاشان") || t.includes("اصفهان")) && !t.includes("مستقل از AONE")) {
+        return `${t} — مستقل از AONE`;
+      }
+      return t || "بدون عنوان";
     }
 
     async function init() {
@@ -158,7 +174,7 @@
         document.getElementById("kpiAone").textContent = aone + "%";
         document.getElementById("kpiIndependent").textContent = independent + "%";
 
-        // ۱. مسیر کلی زندگی: اگر سری زمانی (goal/actual) از Apps Script آمد، خطی می‌کشد؛ وگرنه مقایسه‌ی فعلی
+        // مسیر کلی زندگی
         const pacing = data.pacing || {};
         const pacingCtx = document.getElementById("pacingChart");
         if (Array.isArray(pacing.labels) && pacing.labels.length && Array.isArray(pacing.actual)) {
@@ -196,7 +212,7 @@
           new Chart(pacingCtx, {
             type: "bar",
             data: {
-              labels: ["پیشرفت کل", "شخصی", "AONE", "مستقل"],
+              labels: ["پیشرفت کل", "شخصی", "AONE", "مستقل از AONE"],
               datasets: [{
                 label: "درصد پیشرفت فعلی",
                 data: [total, personal, aone, independent],
@@ -217,7 +233,7 @@
             "برای خط هدف/واقعیت، سری زمانی باید در doGet اضافه شود (فعلاً درصدهای لحظه‌ای نمایش داده می‌شود).";
         }
 
-        // ۲. عادت‌ها: پشتیبانی از خلاصه قدیمی + ماتریس روزانه واقعی اگر موجود باشد
+        // عادت‌ها
         const habits = data.habits || {};
         const summaryText = habits.summary || data.habitsSummary || "";
         const daysCount = habits.daysCount ?? data.daysCount ?? "نامشخص";
@@ -231,7 +247,7 @@
         document.getElementById("habitsSummary").textContent =
           `عادت‌ها: ${habitNames.length ? habitNames.join("، ") : "نیازمند دریافت اطلاعات"} | تعداد روزهای دارای لاگ: ${daysCount}`;
 
-        const matrix = habits.matrix; // انتظار: [{ name: "ورزش", days: [1,0,1,...] }]
+        const matrix = habits.matrix;
         const thead = document.querySelector("#habitsMatrix thead");
         const tbody = document.querySelector("#habitsMatrix tbody");
 
@@ -260,27 +276,34 @@
           tbody.innerHTML = `<tr><td colspan="2" class="muted">نیازمند دریافت اطلاعات</td></tr>`;
         }
 
-        // ۳. پروژه‌ها (بدون موارد مستثنی‌شده)
+        // تفکیک مستقل از AONE و AONE
         const rawProjects = Array.isArray(data.projects) ? data.projects : [];
-        const projects = rawProjects.filter(p => {
-          const title = typeof p === "string" ? p : (p.name || p.title || "");
-          return !isExcludedProject(title);
+        const aoneItems = [];
+        const independentItems = [];
+
+        rawProjects.forEach(p => {
+          const rawTitle = typeof p === "string" ? p : (p.name || p.title || "بدون عنوان");
+          const pct = typeof p === "object" && p.progress != null ? toNum(p.progress) : null;
+          if (isAoneItem(rawTitle)) {
+            aoneItems.push({ title: rawTitle, pct });
+          } else {
+            independentItems.push({ title: normalizeIndependentLabel(rawTitle), pct });
+          }
         });
 
-        const listEl = document.getElementById("projectsList");
-        if (projects.length) {
-          listEl.innerHTML = projects.map(p => {
-            const title = typeof p === "string" ? p : (p.name || p.title || "بدون عنوان");
-            const pct = typeof p === "object" && p.progress != null ? ` — ${p.progress}%` : "";
-            return `<li>${title}${pct}</li>`;
-          }).join("");
+        // لیست و نمودار مستقل از AONE
+        const indListEl = document.getElementById("independentList");
+        if (independentItems.length) {
+          indListEl.innerHTML = independentItems.map(p =>
+            `<li>${p.title}${p.pct != null ? ` — ${p.pct}%` : ""}</li>`
+          ).join("");
 
-          new Chart(document.getElementById("projectsChart"), {
+          new Chart(document.getElementById("independentChart"), {
             type: "doughnut",
             data: {
-              labels: projects.map((p, i) => (p.name || p.title || `مورد ${i + 1}`)),
+              labels: independentItems.map((p, i) => p.title || `مورد ${i + 1}`),
               datasets: [{
-                data: projects.map(p => Math.max(toNum(p.progress), 1)),
+                data: independentItems.map(p => Math.max(toNum(p.pct), 1)),
                 backgroundColor: ["#CBB470", "#5ec28b", "#e5b84b", "#64b5f6", "#e06c75"]
               }]
             },
@@ -291,7 +314,38 @@
             }
           });
         } else {
-          listEl.innerHTML = `<li class="muted">پروژه فعالی برای نمایش ثبت نشده است.</li>`;
+          indListEl.innerHTML = `<li class="muted">موردی برای مستقل از AONE ثبت نشده است.</li>`;
+        }
+
+        // لیست و نمودار AONE
+        const aoneListEl = document.getElementById("aoneList");
+        if (aoneItems.length) {
+          aoneListEl.innerHTML = aoneItems.map(item =>
+            `<li>${item.title}${item.pct != null ? ` — ${item.pct}%` : ""}</li>`
+          ).join("");
+
+          new Chart(document.getElementById("aoneChart"), {
+            type: "bar",
+            data: {
+              labels: aoneItems.map((item, i) => item.title || `مورد ${i + 1}`),
+              datasets: [{
+                label: "درصد پیشرفت AONE",
+                data: aoneItems.map(item => toNum(item.pct)),
+                backgroundColor: "#CBB470"
+              }]
+            },
+            options: {
+              responsive: true,
+              maintainAspectRatio: false,
+              scales: {
+                y: { beginAtZero: true, max: 100, ticks: { color: "#e8eef5" } },
+                x: { ticks: { color: "#e8eef5" } }
+              },
+              plugins: { legend: { labels: { color: "#e8eef5" } } }
+            }
+          });
+        } else {
+          aoneListEl.innerHTML = `<li class="muted">موردی برای AONE ثبت نشده است.</li>`;
         }
       } catch (err) {
         document.getElementById("lastUpdate").textContent = "خطا در دریافت اطلاعات";
