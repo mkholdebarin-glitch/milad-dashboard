@@ -1,83 +1,230 @@
-<!DOCTYPE html>
+<!doctype html>
 <html lang="fa" dir="rtl">
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>داشبورد پیشرفت میلاد</title>
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
   <style>
+    :root {
+      --bg: #0f1720;
+      --card: #1b2836;
+      --border: #2c3e52;
+      --text: #e8eef5;
+      --muted: #9fb0c2;
+      --gold: #CBB470;
+      --ok: #5ec28b;
+      --warn: #e5b84b;
+      --bad: #e06c75;
+    }
+    * { box-sizing: border-box; }
     body {
       margin: 0;
       padding: 20px;
-      font-family: Tahoma, sans-serif;
-      background: #141c24;
-      color: #f3f5f7;
+      font-family: Tahoma, Vazirmatn, sans-serif;
+      background: var(--bg);
+      color: var(--text);
     }
-    .grid {
+    .header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 16px;
+      border-bottom: 1px solid var(--border);
+      padding-bottom: 10px;
+    }
+    .badge { color: var(--gold); font-size: 13px; }
+    .kpis {
       display: grid;
-      grid-template-columns: repeat(4, minmax(120px, 1fr));
+      grid-template-columns: repeat(4, minmax(150px, 1fr));
       gap: 12px;
-      margin-bottom: 20px;
+      margin-bottom: 16px;
     }
     .card {
-      background: #243746;
-      border: 1px solid #cbb47055;
-      border-radius: 10px;
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 12px;
       padding: 14px;
     }
-    .label { font-size: 12px; color: #c7d1d9; }
-    .val { font-size: 24px; font-weight: bold; color: #cbb470; margin-top: 6px; }
-    .box {
-      background: #1d2b36;
-      border-radius: 10px;
-      padding: 14px;
+    .kpi-title { color: var(--muted); font-size: 13px; margin-bottom: 6px; }
+    .kpi-val { font-size: 28px; font-weight: 700; color: var(--gold); }
+    .grid-2 {
+      display: grid;
+      grid-template-columns: 1.3fr 1fr;
+      gap: 14px;
       margin-bottom: 14px;
     }
-    .meta { font-size: 12px; color: #9fb0bd; margin-bottom: 10px; }
-    .error { color: #f4cccc; background: #5c2626; padding: 12px; border-radius: 8px; }
+    .section-title {
+      font-size: 15px;
+      font-weight: 700;
+      margin: 0 0 10px 0;
+      color: var(--gold);
+    }
+    .muted { color: var(--muted); font-size: 13px; }
+    .matrix-wrap { overflow-x: auto; }
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 12px;
+    }
+    th, td {
+      border: 1px solid var(--border);
+      padding: 6px;
+      text-align: center;
+      white-space: nowrap;
+    }
+    th { background: #243746; color: var(--text); }
+    .cell-ok { background: rgba(94, 194, 139, 0.22); color: var(--ok); }
+    .cell-empty { color: var(--muted); }
+    .list { margin: 0; padding-right: 18px; line-height: 1.9; font-size: 13px; }
+    @media (max-width: 900px) {
+      .kpis { grid-template-columns: repeat(2, 1fr); }
+      .grid-2 { grid-template-columns: 1fr; }
+    }
   </style>
 </head>
 <body>
-  <div class="meta" id="meta">در حال دریافت اطلاعات...</div>
-  <div class="grid">
-    <div class="card"><div class="label">پیشرفت کل</div><div class="val" id="kpi-total">-</div></div>
-    <div class="card"><div class="label">شخصی</div><div class="val" id="kpi-personal">-</div></div>
-    <div class="card"><div class="label">AONE</div><div class="val" id="kpi-aone">-</div></div>
-    <div class="card"><div class="label">مستقل</div><div class="val" id="kpi-ind">-</div></div>
+  <div class="header">
+    <div><strong>داشبورد پیشرفت میلاد</strong></div>
+    <div class="badge" id="lastUpdate">آخرین بروزرسانی: در حال دریافت...</div>
   </div>
-  <div class="box">
-    <div class="label">عادت‌های ثبت‌شده (خلاصه)</div>
-    <div id="habits" class="meta" style="margin-top:8px;">-</div>
+
+  <div class="kpis">
+    <div class="card"><div class="kpi-title">پیشرفت کل</div><div class="kpi-val" id="kpiTotal">—</div></div>
+    <div class="card"><div class="kpi-title">شخصی</div><div class="kpi-val" id="kpiPersonal">—</div></div>
+    <div class="card"><div class="kpi-title">AONE</div><div class="kpi-val" id="kpiAone">—</div></div>
+    <div class="card"><div class="kpi-title">مستقل</div><div class="kpi-val" id="kpiIndependent">—</div></div>
   </div>
-  <div class="box">
-    <div class="label">پروژه‌ها / نقاط عطف</div>
-    <div id="projects" class="meta" style="margin-top:8px;">-</div>
+
+  <div class="grid-2">
+    <div class="card">
+      <h3 class="section-title">۱. مسیر کلی زندگی (مقایسه حوزه‌ها)</h3>
+      <canvas id="pacingChart" height="150"></canvas>
+      <div class="muted" id="pacingNote" style="margin-top:8px;">
+        نمودار زمانیِ هدف/واقعیت نیازمند سری زمانی از Apps Script است.
+      </div>
+    </div>
+
+    <div class="card">
+      <h3 class="section-title">۳. AONE و پروژه‌ها</h3>
+      <canvas id="projectsChart" height="150"></canvas>
+      <ul class="list" id="projectsList" style="margin-top:10px;"></ul>
+    </div>
+  </div>
+
+  <div class="card">
+    <h3 class="section-title">۲. عادت‌ها و سلامت</h3>
+    <div class="muted" id="habitsSummary" style="margin-bottom:10px;">در حال دریافت...</div>
+    <div class="matrix-wrap">
+      <table id="habitsMatrix">
+        <thead>
+          <tr><th>عادت</th><th>وضعیت ثبت</th></tr>
+        </thead>
+        <tbody>
+          <tr><td colspan="2" class="muted">نیازمند دریافت اطلاعات روزانه از Apps Script</td></tr>
+        </tbody>
+      </table>
+    </div>
   </div>
 
   <script>
     const WEBAPP_URL = "https://script.google.com/macros/s/AKfycbwQmkoxubFSNAWYDutwDGwvw0LksTBS6YgNvR1IKXj0UkwgDJ0f3GpjD0gZBFmeJMp0/exec";
 
-    fetch(WEBAPP_URL)
-      .then(r => r.json())
-      .then(data => {
-        document.getElementById("meta").textContent = "آخرین بروزرسانی: " + (data.lastUpdated || "نامشخص");
-        const k = data.kpis || {};
-        document.getElementById("kpi-total").textContent = (k.total ?? 0) + "%";
-        document.getElementById("kpi-personal").textContent = (k.personal ?? 0) + "%";
-        document.getElementById("kpi-aone").textContent = (k.aone ?? 0) + "%";
-        document.getElementById("kpi-ind").textContent = (k.independent ?? 0) + "%";
+    function toNum(v) {
+      if (typeof v === "number") return v;
+      const n = parseFloat(String(v || "").replace("%", ""));
+      return Number.isFinite(n) ? n : 0;
+    }
 
-        const days = (data.habits && data.habits.days) ? data.habits.days.length : 0;
-        const hList = (data.habits && data.habits.habits) ? data.habits.habits.join("، ") : "-";
-        document.getElementById("habits").textContent = `عادت‌ها: ${hList} | تعداد روزهای دارای لاگ: ${days}`;
+    async function init() {
+      try {
+        const res = await fetch(WEBAPP_URL);
+        const data = await res.json();
 
+        const kpis = data.kpis || data.summary || {};
+        const total = toNum(kpis.total ?? data.total);
+        const personal = toNum(kpis.personal ?? data.personal);
+        const aone = toNum(kpis.aone ?? data.aone);
+        const independent = toNum(kpis.independent ?? data.independent);
+
+        document.getElementById("lastUpdate").textContent =
+          "آخرین بروزرسانی: " + (data.lastUpdate || data.updatedAt || "نامشخص");
+        document.getElementById("kpiTotal").textContent = total + "%";
+        document.getElementById("kpiPersonal").textContent = personal + "%";
+        document.getElementById("kpiAone").textContent = aone + "%";
+        document.getElementById("kpiIndependent").textContent = independent + "%";
+
+        // ۱. نمودار مسیر کلی / مقایسه حوزه‌ها
+        new Chart(document.getElementById("pacingChart"), {
+          type: "bar",
+          data: {
+            labels: ["پیشرفت کل", "شخصی", "AONE", "مستقل"],
+            datasets: [{
+              label: "درصد پیشرفت فعلی",
+              data: [total, personal, aone, independent],
+              backgroundColor: ["#CBB470", "#5ec28b", "#e5b84b", "#64b5f6"]
+            }]
+          },
+          options: {
+            responsive: true,
+            scales: {
+              y: { beginAtZero: true, max: 100, ticks: { color: "#e8eef5" } },
+              x: { ticks: { color: "#e8eef5" } }
+            },
+            plugins: { legend: { labels: { color: "#e8eef5" } } }
+          }
+        });
+
+        // ۲. عادت‌ها
+        const habits = data.habits || {};
+        const habitNames = Array.isArray(habits.items)
+          ? habits.items
+          : (typeof habits.summary === "string" ? habits.summary.split("،").map(s => s.trim()).filter(Boolean) : []);
+        const logDays = habits.daysCount ?? data.daysCount ?? "نیازمند دریافت اطلاعات";
+
+        document.getElementById("habitsSummary").textContent =
+          `عادت‌ها: ${habitNames.length ? habitNames.join("، ") : "نیازمند دریافت اطلاعات"} | تعداد روزهای دارای لاگ: ${logDays}`;
+
+        if (habitNames.length) {
+          const tbody = document.querySelector("#habitsMatrix tbody");
+          tbody.innerHTML = habitNames.map(name => `
+            <tr>
+              <td style="text-align:right;">${name}</td>
+              <td class="cell-ok">ثبت‌شده (جزئیات روزانه نیازمند دریافت اطلاعات)</td>
+            </tr>
+          `).join("");
+        }
+
+        // ۳. پروژه‌ها
         const projects = Array.isArray(data.projects) ? data.projects : [];
-        document.getElementById("projects").textContent = projects.length
-          ? projects.map(p => `${p.name || p.id}: ${p.progress ?? 0}%`).join(" | ")
-          : "موردی ثبت نشده";
-      })
-      .catch(err => {
-        document.getElementById("meta").innerHTML = `<div class="error">خطا در خواندن داده: ${err.message}</div>`;
-      });
+        const listEl = document.getElementById("projectsList");
+        if (projects.length) {
+          listEl.innerHTML = projects.map(p => {
+            const title = typeof p === "string" ? p : (p.name || p.title || "بدون عنوان");
+            const pct = typeof p === "object" && p.progress != null ? ` — ${p.progress}%` : "";
+            return `<li>${title}${pct}</li>`;
+          }).join("");
+
+          new Chart(document.getElementById("projectsChart"), {
+            type: "doughnut",
+            data: {
+              labels: projects.slice(0, 5).map((p, i) => (p.name || p.title || `مورد ${i + 1}`)),
+              datasets: [{
+                data: projects.slice(0, 5).map(p => toNum(p.progress)),
+                backgroundColor: ["#CBB470", "#5ec28b", "#e5b84b", "#64b5f6", "#e06c75"]
+              }]
+            },
+            options: { plugins: { legend: { labels: { color: "#e8eef5" } } } }
+          });
+        } else {
+          listEl.innerHTML = `<li class="muted">نیازمند دریافت اطلاعات</li>`;
+        }
+      } catch (err) {
+        document.getElementById("lastUpdate").textContent = "خطا در دریافت اطلاعات";
+        console.error(err);
+      }
+    }
+    init();
   </script>
 </body>
 </html>
