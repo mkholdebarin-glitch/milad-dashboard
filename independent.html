@@ -2,16 +2,19 @@
 <html lang="fa" dir="rtl">
 <head>
   <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
   <title>مستقل از AONE | داشبورد پیشرفت</title>
   <style>
     :root {
-      --bg: #0a0e14;
+      --bg: #080b10;
       --border: rgba(155, 114, 207, 0.22);
       --text: #eef3f8;
       --muted: #8b9bb0;
-      --teal: #2ec4b6;
-      --copper: #d97757;
+      --teal: #2ec4b6;     /* کاشان - اجرای ساختمان */
+      --ice: #5b9bd5;      /* کاشان - فروش و سند */
+      --copper: #d97757;   /* اصفهان - فروش اصلی */
+      --gold: #c9a227;     /* اصفهان - وضعیت ملک همسایه */
+      --violet: #9b72cf;   /* اصفهان - کارهای اداری */
     }
     * { box-sizing: border-box; }
     html, body {
@@ -24,54 +27,56 @@
     }
     .frame {
       width: 100%;
-      max-width: 760px;
+      max-width: 780px;
       margin: 0 auto;
-      padding: 10px;
+      padding: 8px;
     }
     .card {
-      background: linear-gradient(160deg, #161424 0%, #0d121a 100%);
+      background: linear-gradient(155deg, #151423 0%, #0c1118 100%);
       border: 1px solid var(--border);
       border-radius: 16px;
       padding: 12px 14px;
-      box-shadow: 0 12px 32px rgba(0, 0, 0, 0.48);
+      box-shadow: 0 12px 34px rgba(0, 0, 0, 0.52);
     }
     .header {
       display: flex;
       justify-content: space-between;
       align-items: center;
-      margin-bottom: 8px;
+      margin-bottom: 10px;
       gap: 8px;
     }
     .title {
       margin: 0;
       font-size: 13px;
       font-weight: 700;
-      color: #b794f4;
+      color: #c3a6f7;
       letter-spacing: 0.2px;
     }
     .badge {
       font-size: 10px;
       color: var(--muted);
-      border: 1px solid rgba(255,255,255,0.08);
+      background: rgba(255, 255, 255, 0.03);
+      border: 1px solid rgba(255, 255, 255, 0.08);
       padding: 2px 8px;
       border-radius: 999px;
       white-space: nowrap;
     }
     .content {
       display: grid;
-      grid-template-columns: 152px 1fr;
-      gap: 12px;
+      grid-template-columns: 158px 1fr;
+      gap: 14px;
       align-items: center;
     }
     .donut-wrap {
-      width: 152px;
-      height: 152px;
+      width: 158px;
+      height: 158px;
       margin: 0 auto;
+      filter: drop-shadow(0 6px 16px rgba(0, 0, 0, 0.35));
     }
     .legend {
       display: flex;
       flex-direction: column;
-      gap: 7px;
+      gap: 5px;
       min-width: 0;
     }
     .item {
@@ -79,11 +84,11 @@
       align-items: center;
       justify-content: space-between;
       gap: 8px;
-      padding: 7px 10px;
-      border-radius: 10px;
-      background: rgba(255, 255, 255, 0.025);
+      padding: 5.5px 9px;
+      border-radius: 9px;
+      background: rgba(255, 255, 255, 0.024);
       border: 1px solid rgba(255, 255, 255, 0.05);
-      font-size: 11.5px;
+      font-size: 11px;
     }
     .item-left {
       display: flex;
@@ -92,8 +97,8 @@
       min-width: 0;
     }
     .dot {
-      width: 8px;
-      height: 8px;
+      width: 7.5px;
+      height: 7.5px;
       border-radius: 50%;
       flex-shrink: 0;
     }
@@ -101,33 +106,40 @@
       white-space: nowrap;
       overflow: hidden;
       text-overflow: ellipsis;
+      color: #e6edf5;
     }
     .item-meta {
       white-space: nowrap;
       font-weight: 700;
-      font-size: 11px;
+      font-size: 10.5px;
     }
     .item-weight {
       color: var(--muted);
       font-weight: 400;
-      font-size: 10px;
+      font-size: 9.5px;
       margin-right: 3px;
     }
     @media (max-width: 520px) {
-      .frame { padding: 6px; }
-      .card { padding: 10px; border-radius: 14px; }
+      .frame { padding: 5px; }
+      .card { padding: 9px 10px; border-radius: 14px; }
+      .header { margin-bottom: 7px; }
+      .title { font-size: 11.5px; }
       .content {
-        grid-template-columns: 116px 1fr;
-        gap: 8px;
+        grid-template-columns: 112px 1fr;
+        gap: 9px;
       }
       .donut-wrap {
-        width: 116px;
-        height: 116px;
+        width: 112px;
+        height: 112px;
       }
+      .legend { gap: 4px; }
       .item {
-        padding: 5px 7px;
-        font-size: 10.5px;
+        padding: 4px 6.5px;
+        font-size: 9.8px;
+        border-radius: 7px;
       }
+      .item-meta { font-size: 9.8px; }
+      .item-weight { font-size: 8.8px; }
     }
   </style>
 </head>
@@ -150,10 +162,13 @@
   <script>
     const WEBAPP_URL = "https://script.google.com/macros/s/AKfycbwQmkoxubFSNAWYDutwDGwvw0LksTBS6YgNvR1IKXj0UkwgDJ0f3GpjD0gZBFmeJMp0/exec";
 
-    // فقط موارد واقعیِ مستقل از AONE (کاشان و اصفهان)؛ بدون اختراع درصد یا آیتم اضافه
+    // ساختار واقعی مستقل از AONE (جمع وزن‌ها = 100%)
     const DEFAULT_ITEMS = [
-      { key: "kashan", title: "کاشان", weight: 50, progress: 0, color: "#2ec4b6" },
-      { key: "esfahan", title: "اصفهان (فروش ملک مادری)", weight: 50, progress: 0, color: "#d97757" }
+      { key: "kashan_build",     title: "کاشان — اجرای ساختمان",     weight: 50, progress: 70, color: "#2ec4b6" },
+      { key: "kashan_sale",      title: "کاشان — فروش و انتقال سند", weight: 20, progress: 0,  color: "#5b9bd5" },
+      { key: "esfahan_sale",     title: "اصفهان — فروش ملک مادری",   weight: 24, progress: 20, color: "#d97757" },
+      { key: "esfahan_neighbor", title: "اصفهان — وضعیت ملک همسایه", weight: 3,  progress: 0,  color: "#c9a227" },
+      { key: "esfahan_admin",    title: "اصفهان — کارهای اداری",     weight: 3,  progress: 0,  color: "#9b72cf" }
     ];
 
     function renderDonut(items) {
@@ -169,22 +184,25 @@
       let offset = 0;
       let arcs = `
         <circle cx="${cx}" cy="${cy}" r="${r}" fill="none"
-          stroke="rgba(255,255,255,0.06)" stroke-width="${strokeW}" />
+          stroke="rgba(255,255,255,0.05)" stroke-width="${strokeW}" />
       `;
 
       items.forEach(item => {
         const segLen = (item.weight / totalWeight) * circ;
-        const gap = 5;
+        const gap = segLen > 8 ? 3.2 : 1.2;
         const usableLen = Math.max(0, segLen - gap);
-        const fillLen = usableLen * Math.max(0, Math.min(1, item.progress / 100));
+        const clamped = Math.max(0, Math.min(100, item.progress));
+        const fillLen = usableLen * (clamped / 100);
 
+        // قوس پس‌زمینه (ظرفیت وزنِ هر بخش)
         arcs += `
           <circle cx="${cx}" cy="${cy}" r="${r}" fill="none"
-            stroke="${item.color}" stroke-opacity="0.2" stroke-width="${strokeW}"
+            stroke="${item.color}" stroke-opacity="0.22" stroke-width="${strokeW}"
             stroke-dasharray="${usableLen} ${circ}" stroke-dashoffset="${-offset}"
             transform="rotate(-90 ${cx} ${cy})" />
         `;
 
+        // قوس پرشونده (پیشرفت واقعی)
         if (fillLen > 0) {
           arcs += `
             <circle cx="${cx}" cy="${cy}" r="${r}" fill="none"
@@ -228,15 +246,20 @@
       return DEFAULT_ITEMS.map(item => {
         const match = list.find(m => {
           const title = String(m.title || m.name || "");
-          if (item.key === "kashan") return /کاشان|kashan/i.test(title);
-          if (item.key === "esfahan") return /اصفهان|esfahan|ملک/i.test(title);
+          if (item.key === "kashan_build")     return /کاشان.*اجرا|kashan.*build/i.test(title);
+          if (item.key === "kashan_sale")      return /کاشان.*(فروش|سند)|kashan.*sale/i.test(title);
+          if (item.key === "esfahan_sale")     return /اصفهان.*فروش|esfahan.*sale/i.test(title);
+          if (item.key === "esfahan_neighbor") return /همسایه|neighbor/i.test(title);
+          if (item.key === "esfahan_admin")    return /اداری|admin/i.test(title);
           return false;
         });
-        const raw = match && (match.progress ?? match.pct);
-        const parsed = (raw === "" || raw === null || raw === undefined) ? 0 : Number(raw);
+
+        if (!match) return item;
+        const raw = match.progress ?? match.pct;
+        const parsed = (raw === "" || raw === null || raw === undefined) ? item.progress : Number(raw);
         return {
           ...item,
-          progress: Number.isFinite(parsed) ? parsed : 0
+          progress: Number.isFinite(parsed) ? parsed : item.progress
         };
       });
     }
@@ -250,7 +273,7 @@
         renderDonut(items);
         document.getElementById("syncStatus").textContent = "به‌روز";
       } catch {
-        document.getElementById("syncStatus").textContent = "آفلاین / ۰٪";
+        document.getElementById("syncStatus").textContent = "ثابت / آفلاین";
       }
     }
 
