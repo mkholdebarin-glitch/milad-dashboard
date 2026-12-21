@@ -96,6 +96,7 @@
       min-width: 124px;
     }
     th { background: #243746; position: sticky; top: 0; z-index: 1; }
+    th.sub-th { top: 43px; font-size: 11px; color: var(--muted); padding: 5px 8px; min-width: 92px; }
     th:first-child, td:first-child {
       position: sticky;
       right: 0;
@@ -108,8 +109,11 @@
       text-overflow: ellipsis;
     }
     th:first-child { background: #243746; z-index: 3; }
+    td.clickable { cursor: pointer; user-select: none; }
+    td.clickable:hover { outline: 1px solid var(--gold); }
     .ok { color: var(--ok); background: rgba(94,194,139,0.2); font-weight: 700; }
     .miss { color: var(--warn); background: rgba(229,184,75,0.16); }
+    .pending { color: var(--muted); background: rgba(159,176,194,0.06); }
     .sub-lbl { display: block; font-size: 10px; color: var(--muted); margin-top: 2px; font-weight: 400; }
   </style>
 </head>
@@ -130,14 +134,14 @@
       <h1 class="title" id="pageTitle">ماتریس هفتگی عادت‌ها (چرخشی ۱۰ هفته‌ای)</h1>
       <div class="controls">
         <button class="toggle-btn" id="renewCycle" type="button">+ تمدید ۱۰ هفته</button>
-        <button class="toggle-btn secondary" id="toggleMode" type="button">نمای روزانه (تاریخ‌دار)</button>
-        <button class="toggle-btn secondary" id="toggleRange" type="button" style="display:none;">همه روزها</button>
+        <button class="toggle-btn secondary" id="toggleMode" type="button">تفکیک روزهای هفته</button>
+        <button class="toggle-btn secondary" id="syncBtn" type="button">همگام‌سازی</button>
       </div>
     </div>
     <div class="muted" id="summary">در حال دریافت...</div>
     <div class="wrap">
       <table id="matrix">
-        <thead><tr><th>عادت</th><th>هفته اول دی ۱۴۰۵</th></tr></thead>
+        <thead><tr><th>عادت</th><th>هفته اول دی 1405</th></tr></thead>
         <tbody><tr><td colspan="2" class="muted">در حال دریافت...</td></tr></tbody>
       </table>
     </div>
@@ -145,9 +149,10 @@
 
   <script>
     const WEBAPP_URL = "https://script.google.com/macros/s/AKfycbwQmkoxubFSNAWYDutwDGwvw0LksTBS6YgNvR1IKXj0UkwgDJ0f3GpjD0gZBFmeJMp0/exec";
+    const STORAGE_KEY = "aone_habits_overrides_v1";
 
-    // مبنای شروع: 1405/09/30 (معادل 2026-12-21) -> روز ۱ لاگ: 1405/10/01
-    const BASE_GREGORIAN_START = new Date(Date.UTC(2026, 11, 21)); // 2026-12-21
+    // شروع واقعیِ جدول از ۱ دی ۱۴۰۵ (معادل 2026-12-22)؛ امروز (1405/09/30) وارد جدول نمی‌شود
+    const FIRST_DAY_UTC_MS = Date.UTC(2026, 11, 22);
     const CYCLE_SIZE = 10;
     const AUTO_RENEW = true;
     const ORD_NAMES = ["اول", "دوم", "سوم", "چهارم", "پنجم"];
@@ -176,16 +181,9 @@
     function pad2(n) { return String(n).padStart(2, "0"); }
 
     function formatJalaliDateByDayIndex(dayIdx) {
-      // dayIdx = 0 -> 1405/10/01 (یک روز بعد از مبنای 1405/09/30)
-      const dt = new Date(BASE_GREGORIAN_START.getTime() + (dayIdx + 1) * 86400000);
+      const dt = new Date(FIRST_DAY_UTC_MS + dayIdx * 86400000);
       const [jy, jm, jd] = gregorianToJalali(dt.getUTCFullYear(), dt.getUTCMonth() + 1, dt.getUTCDate());
       return `${jy}/${pad2(jm)}/${pad2(jd)}`;
-    }
-
-    function weekLabelForDayIndex(dayIdx) {
-      const weekNum = Math.floor(dayIdx / 7);
-      const labels = buildRollingWeekLabels(weekNum + 1);
-      return labels[weekNum];
     }
 
     function buildRollingWeekLabels(totalWeeks) {
@@ -215,30 +213,48 @@
       return labels;
     }
 
-    let viewMode = "weekly"; // "weekly" | "daily"
-    let showAllDays = false;
+    let expandedDays = false;
     let extraCycles = 0;
     let cachedMatrix = [];
-    let cachedWeekly = [];
-    let cachedDates = [];
+    let localOverrides = loadOverrides();
 
-    function toWeeklyFromDays(days) {
-      if (!Array.isArray(days) || !days.length) return [];
-      const chunks = [];
-      for (let i = 0; i < days.length; i += 7) {
-        const part = days.slice(i, i + 7).filter(v => v === 1 || v === 0);
-        if (!part.length) chunks.push(null);
-        else {
-          const okCount = part.filter(v => v === 1).length;
-          chunks.push(Math.round((okCount / part.length) * 100));
-        }
+    function loadOverrides() {
+      try {
+        return JSON.parse(localStorage.getItem(STORAGE_KEY) || '{"days":{},"weeks":{}}');
+      } catch {
+        return { days: {}, weeks: {} };
       }
-      return chunks;
     }
 
-    function getTargetWeekCount(rows) {
-      const maxDataWeeks = rows.reduce(
-        (m, r) => Math.max(m, Array.isArray(r.weeks) ? r.weeks.length : 0),
+    function saveOverrides() {
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(localOverrides));
+    }
+
+    function cycleState(current) {
+      if (current === 1) return 0;
+      if (current === 0) return null;
+      return 1;
+    }
+
+    function getDayValue(habitName, dayIdx, rawVal) {
+      const key = `${habitName}__${dayIdx}`;
+      if (Object.prototype.hasOwnProperty.call(localOverrides.days, key)) {
+        return localOverrides.days[key];
+      }
+      return rawVal;
+    }
+
+    function getWeekValue(habitName, weekIdx, rawVal) {
+      const key = `${habitName}__${weekIdx}`;
+      if (Object.prototype.hasOwnProperty.call(localOverrides.weeks, key)) {
+        return localOverrides.weeks[key];
+      }
+      return rawVal;
+    }
+
+    function getTargetWeekCount() {
+      const maxDataWeeks = cachedMatrix.reduce(
+        (m, r) => Math.max(m, Array.isArray(r.days) ? Math.ceil(r.days.length / 7) : 0),
         0
       );
       const baseCycles = Math.max(1, Math.ceil(maxDataWeeks / CYCLE_SIZE));
@@ -246,90 +262,114 @@
       return (baseCycles + nearEndBonus + extraCycles) * CYCLE_SIZE;
     }
 
-    function renderWeekly() {
-      document.getElementById("pageTitle").textContent = "ماتریس هفتگی عادت‌ها (چرخشی ۱۰ هفته‌ای)";
-      document.getElementById("toggleMode").textContent = "نمای روزانه (تاریخ‌دار)";
-      document.getElementById("toggleRange").style.display = "none";
+    function computeWeekSummary(habitName, weekIdx, rawDays) {
+      const manual = getWeekValue(habitName, weekIdx, undefined);
+      if (manual === 1) return { state: "ok", text: "✓ انجام شد" };
+      if (manual === 0) return { state: "miss", text: "✕ انجام نشد" };
 
-      const rows = cachedWeekly.length
-        ? cachedWeekly
-        : cachedMatrix.map(r => ({ name: r.name, weeks: toWeeklyFromDays(r.days) }));
-
-      const labels = buildRollingWeekLabels(getTargetWeekCount(rows));
-
-      document.querySelector("#matrix thead").innerHTML =
-        `<tr><th>عادت</th>${labels.map(w => `<th>${w}</th>`).join("")}</tr>`;
-
-      document.querySelector("#matrix tbody").innerHTML = rows.map(r => {
-        const weeks = Array.isArray(r.weeks) ? r.weeks : [];
-        const cells = labels.map((_, idx) => {
-          const val = weeks[idx];
-          if (val === null || val === undefined || val === "") {
-            return `<td class="muted">—</td>`;
-          }
-          const num = Number(String(val).replace("%", ""));
-          if (!Number.isFinite(num)) return `<td class="muted">—</td>`;
-          if (num >= 70) return `<td class="ok">✓ ${num}%</td>`;
-          return `<td class="miss">✕ ${num}%</td>`;
-        }).join("");
-        return `<tr><td title="${r.name || "—"}">${r.name || "—"}</td>${cells}</tr>`;
-      }).join("");
-    }
-
-    function renderDaily() {
-      document.getElementById("pageTitle").textContent = "ماتریس روزانه عادت‌ها (با تاریخ از شروع)";
-      document.getElementById("toggleMode").textContent = "نمای هفتگی";
-      document.getElementById("toggleRange").style.display = "";
-
-      if (!cachedMatrix.length || !Array.isArray(cachedMatrix[0].days)) {
-        document.querySelector("#matrix thead").innerHTML = `<tr><th>عادت</th><th>وضعیت</th></tr>`;
-        document.querySelector("#matrix tbody").innerHTML =
-          `<tr><td colspan="2" class="muted">داده‌ای برای نمایش ثبت نشده است.</td></tr>`;
-        return;
+      const start = weekIdx * 7;
+      const vals = [];
+      for (let i = start; i < start + 7; i++) {
+        const v = getDayValue(habitName, i, Array.isArray(rawDays) ? rawDays[i] : undefined);
+        if (v === 1 || v === 0) vals.push(v);
       }
-
-      const totalDays = cachedMatrix[0].days.length;
-      const startIdx = showAllDays ? 0 : Math.max(0, totalDays - 7);
-      const headers = [];
-
-      for (let i = startIdx; i < totalDays; i++) {
-        const dateStr = cachedDates[i] ? String(cachedDates[i]) : formatJalaliDateByDayIndex(i);
-        const weekStr = weekLabelForDayIndex(i);
-        headers.push(`<th>${dateStr}<span class="sub-lbl">${weekStr}</span></th>`);
-      }
-
-      document.querySelector("#matrix thead").innerHTML =
-        `<tr><th>عادت</th>${headers.join("")}</tr>`;
-
-      document.querySelector("#matrix tbody").innerHTML = cachedMatrix.map(r => {
-        const cells = r.days.slice(startIdx).map(d =>
-          d === 1 ? `<td class="ok">✓</td>` : (d === 0 ? `<td class="miss">✕</td>` : `<td class="muted">—</td>`)
-        ).join("");
-        return `<tr><td title="${r.name}">${r.name}</td>${cells}</tr>`;
-      }).join("");
-
-      document.getElementById("toggleRange").textContent = showAllDays ? "۷ روز اخیر" : "همه روزها";
+      if (!vals.length) return { state: "pending", text: "—" };
+      const pct = Math.round((vals.filter(v => v === 1).length / vals.length) * 100);
+      return pct >= 70
+        ? { state: "ok", text: `✓ ${pct}%` }
+        : { state: "miss", text: `✕ ${pct}%` };
     }
 
     function renderMatrix() {
-      if (viewMode === "weekly") renderWeekly();
-      else renderDaily();
+      const weekCount = getTargetWeekCount();
+      const labels = buildRollingWeekLabels(weekCount);
+      document.getElementById("toggleMode").textContent = expandedDays ? "نمای خلاصه هفتگی" : "تفکیک روزهای هفته";
+
+      const thead = document.querySelector("#matrix thead");
+      const tbody = document.querySelector("#matrix tbody");
+
+      if (!expandedDays) {
+        thead.innerHTML = `<tr><th>عادت</th>${labels.map(w => `<th>${w}</th>`).join("")}</tr>`;
+        tbody.innerHTML = cachedMatrix.map(r => {
+          const cells = labels.map((_, wIdx) => {
+            const info = computeWeekSummary(r.name, wIdx, r.days);
+            return `<td class="${info.state} clickable" data-habit="${r.name}" data-week="${wIdx}">${info.text}</td>`;
+          }).join("");
+          return `<tr><td title="${r.name || "—"}">${r.name || "—"}</td>${cells}</tr>`;
+        }).join("");
+
+        tbody.querySelectorAll("td.clickable").forEach(td => {
+          td.addEventListener("click", () => {
+            const habit = td.dataset.habit;
+            const wIdx = Number(td.dataset.week);
+            const cur = getWeekValue(habit, wIdx, null);
+            localOverrides.weeks[`${habit}__${wIdx}`] = cur === 1 ? 0 : (cur === 0 ? null : 1);
+            saveOverrides();
+            renderMatrix();
+          });
+        });
+        return;
+      }
+
+      const topRow = [`<th rowspan="2">عادت</th>`];
+      const subRow = [];
+      labels.forEach((wLabel, wIdx) => {
+        topRow.push(`<th colspan="7">${wLabel}</th>`);
+        for (let d = 0; d < 7; d++) {
+          const dayIdx = wIdx * 7 + d;
+          subRow.push(`<th class="sub-th">${formatJalaliDateByDayIndex(dayIdx)}</th>`);
+        }
+      });
+      thead.innerHTML = `<tr>${topRow.join("")}</tr><tr>${subRow.join("")}</tr>`;
+
+      tbody.innerHTML = cachedMatrix.map(r => {
+        const cells = [];
+        for (let dayIdx = 0; dayIdx < weekCount * 7; dayIdx++) {
+          const d = getDayValue(r.name, dayIdx, Array.isArray(r.days) ? r.days[dayIdx] : undefined);
+          if (d === 1) cells.push(`<td class="ok clickable" data-habit="${r.name}" data-day="${dayIdx}">✓</td>`);
+          else if (d === 0) cells.push(`<td class="miss clickable" data-habit="${r.name}" data-day="${dayIdx}">✕</td>`);
+          else cells.push(`<td class="pending clickable" data-habit="${r.name}" data-day="${dayIdx}">—</td>`);
+        }
+        return `<tr><td title="${r.name || "—"}">${r.name || "—"}</td>${cells.join("")}</tr>`;
+      }).join("");
+
+      tbody.querySelectorAll("td.clickable").forEach(td => {
+        td.addEventListener("click", () => {
+          const habit = td.dataset.habit;
+          const dayIdx = Number(td.dataset.day);
+          const cur = getDayValue(habit, dayIdx, undefined);
+          localOverrides.days[`${habit}__${dayIdx}`] = cycleState(cur);
+          saveOverrides();
+          renderMatrix();
+        });
+      });
     }
 
     document.getElementById("renewCycle").addEventListener("click", () => {
       extraCycles += 1;
-      viewMode = "weekly";
       renderMatrix();
     });
 
     document.getElementById("toggleMode").addEventListener("click", () => {
-      viewMode = viewMode === "weekly" ? "daily" : "weekly";
+      expandedDays = !expandedDays;
       renderMatrix();
     });
 
-    document.getElementById("toggleRange").addEventListener("click", () => {
-      showAllDays = !showAllDays;
-      renderDaily();
+    document.getElementById("syncBtn").addEventListener("click", async () => {
+      const btn = document.getElementById("syncBtn");
+      btn.textContent = "در حال ارسال...";
+      try {
+        await fetch(WEBAPP_URL, {
+          method: "POST",
+          mode: "no-cors",
+          headers: { "Content-Type": "text/plain;charset=utf-8" },
+          body: JSON.stringify({ action: "syncHabits", overrides: localOverrides })
+        });
+        btn.textContent = "ارسال شد";
+      } catch {
+        btn.textContent = "فقط محلی ذخیره شد";
+      }
+      setTimeout(() => { btn.textContent = "همگام‌سازی"; }, 2000);
     });
 
     async function init() {
@@ -338,11 +378,9 @@
         const data = await res.json();
         const habits = data.habits || {};
         cachedMatrix = Array.isArray(habits.matrix) ? habits.matrix : [];
-        cachedWeekly = Array.isArray(habits.weekly) ? habits.weekly : [];
-        cachedDates = Array.isArray(habits.dates) ? habits.dates : [];
 
         document.getElementById("summary").textContent =
-          `عادت‌ها: ${habits.summary || "نیازمند دریافت اطلاعات"} | تعداد روزهای دارای لاگ: ${habits.daysCount ?? "—"} | مبنا: ۱۴۰۵/۰۹/۳۰`;
+          `عادت‌ها: ${habits.summary || "نیازمند دریافت اطلاعات"} | شروع جدول: ۱۴۰۵/۱۰/۰۱ | کلیک روی هر خانه = تغییر وضعیت`;
 
         renderMatrix();
       } catch (e) {
