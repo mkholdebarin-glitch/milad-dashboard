@@ -3,16 +3,15 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>مستقل | داشبورد پیشرفت</title>
+  <title>مستقل از AONE | داشبورد پیشرفت</title>
   <style>
     :root {
       --bg: #0a0e14;
       --border: rgba(155, 114, 207, 0.22);
       --text: #eef3f8;
       --muted: #8b9bb0;
-      --copper: #d97757;
-      --violet: #9b72cf;
       --teal: #2ec4b6;
+      --copper: #d97757;
     }
     * { box-sizing: border-box; }
     html, body {
@@ -47,7 +46,7 @@
       margin: 0;
       font-size: 13px;
       font-weight: 700;
-      color: var(--violet);
+      color: #b794f4;
       letter-spacing: 0.2px;
     }
     .badge {
@@ -136,7 +135,7 @@
   <div class="frame">
     <div class="card">
       <div class="header">
-        <h1 class="title">ساختار و پیشرفت مستقل</h1>
+        <h1 class="title">مستقل از AONE</h1>
         <span class="badge" id="syncStatus">همگام با شیت</span>
       </div>
       <div class="content">
@@ -151,11 +150,10 @@
   <script>
     const WEBAPP_URL = "https://script.google.com/macros/s/AKfycbwQmkoxubFSNAWYDutwDGwvw0LksTBS6YgNvR1IKXj0UkwgDJ0f3GpjD0gZBFmeJMp0/exec";
 
-    // وزن‌ها و عناوین پیش‌فرض بدون داده ساختگی (تا زمان دریافت از شیت روی 0% می‌مانند)
+    // فقط موارد واقعیِ مستقل از AONE (کاشان و اصفهان)؛ بدون اختراع درصد یا آیتم اضافه
     const DEFAULT_ITEMS = [
-      { key: "finance", title: "استقلال مالی و درآمد", weight: 40, progress: 0, color: "#d97757" },
-      { key: "skill", title: "مهارت و رشد شخصی", weight: 30, progress: 0, color: "#9b72cf" },
-      { key: "assets", title: "دارایی و نظم فردی", weight: 30, progress: 0, color: "#2ec4b6" }
+      { key: "kashan", title: "کاشان", weight: 50, progress: 0, color: "#2ec4b6" },
+      { key: "esfahan", title: "اصفهان (فروش ملک مادری)", weight: 50, progress: 0, color: "#d97757" }
     ];
 
     function renderDonut(items) {
@@ -176,7 +174,7 @@
 
       items.forEach(item => {
         const segLen = (item.weight / totalWeight) * circ;
-        const gap = 4;
+        const gap = 5;
         const usableLen = Math.max(0, segLen - gap);
         const fillLen = usableLen * Math.max(0, Math.min(1, item.progress / 100));
 
@@ -219,29 +217,26 @@
     }
 
     function extractIndependentFromWebApp(data) {
-      const milestones =
+      const list =
+        data?.independent?.items ||
         data?.independent?.milestones ||
-        data?.personal?.milestones ||
-        data?.standalone?.milestones ||
+        data?.independent?.projects ||
         [];
 
-      if (!Array.isArray(milestones) || !milestones.length) return DEFAULT_ITEMS;
+      if (!Array.isArray(list) || !list.length) return DEFAULT_ITEMS;
 
-      return DEFAULT_ITEMS.map((item, idx) => {
-        const match =
-          milestones.find(m => {
-            const title = String(m.title || m.name || "");
-            if (item.key === "finance") return /مالی|درآمد|فروش|ملک/.test(title);
-            if (item.key === "skill") return /مهارت|یادگیری|تحصیل|رشد/.test(title);
-            if (item.key === "assets") return /دارایی|نظم|سلامت|شخصی/.test(title);
-            return false;
-          }) || milestones[idx];
-
-        const raw = match ? Number(match.progress ?? match.pct ?? 0) : 0;
+      return DEFAULT_ITEMS.map(item => {
+        const match = list.find(m => {
+          const title = String(m.title || m.name || "");
+          if (item.key === "kashan") return /کاشان|kashan/i.test(title);
+          if (item.key === "esfahan") return /اصفهان|esfahan|ملک/i.test(title);
+          return false;
+        });
+        const raw = match && (match.progress ?? match.pct);
+        const parsed = (raw === "" || raw === null || raw === undefined) ? 0 : Number(raw);
         return {
           ...item,
-          title: match?.title || match?.name || item.title,
-          progress: Number.isFinite(raw) ? raw : 0
+          progress: Number.isFinite(parsed) ? parsed : 0
         };
       });
     }
