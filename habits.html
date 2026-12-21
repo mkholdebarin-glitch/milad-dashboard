@@ -2,392 +2,261 @@
 <html lang="fa" dir="rtl">
 <head>
   <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>عادت‌ها و سلامت | داشبورد پیشرفت</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>عادت‌ها | نبض هفته و چرخه ۱۰هفته‌ای</title>
   <style>
     :root {
-      --bg: #0f1720;
-      --card: #1b2836;
-      --border: #2c3e52;
-      --text: #e8eef5;
-      --muted: #9fb0c2;
+      --bg: #080b10;
+      --surface: #0f151e;
+      --border: rgba(203, 180, 112, 0.18);
+      --text: #eef3f8;
+      --muted: #8b9bb0;
       --gold: #CBB470;
-      --ok: #5ec28b;
-      --warn: #e5b84b;
+      --emerald: #38b28c;
+      --ice: #5b9bd5;
+      --copper: #d97757;
+      --violet: #9b72cf;
+      --empty: rgba(255, 255, 255, 0.05);
     }
     * { box-sizing: border-box; }
-    body {
+    html, body {
       margin: 0;
-      padding: 12px;
-      font-family: Tahoma, Vazirmatn, sans-serif;
+      padding: 0;
       background: var(--bg);
       color: var(--text);
-      overflow-x: hidden;
+      font-family: Tahoma, Vazirmatn, sans-serif;
+      overflow: hidden;
     }
-    .topbar {
-      display: flex;
-      justify-content: space-between;
-      align-items: center;
-      gap: 8px;
-      margin-bottom: 10px;
-      padding-bottom: 8px;
-      border-bottom: 1px solid var(--border);
-      flex-wrap: nowrap;
-      overflow-x: auto;
-      scrollbar-width: none;
+    .frame {
+      width: 100%;
+      max-width: 780px;
+      margin: 0 auto;
+      padding: 8px;
     }
-    .topbar::-webkit-scrollbar { display: none; }
-    .topbar strong { white-space: nowrap; font-size: 14px; }
-    .nav { display: flex; gap: 6px; flex-wrap: nowrap; }
-    .nav a {
-      color: var(--text);
-      text-decoration: none;
-      font-size: 12px;
-      padding: 6px 10px;
-      border: 1px solid var(--border);
-      border-radius: 8px;
-      background: var(--card);
-      white-space: nowrap;
-    }
-    .nav a.active { border-color: var(--gold); color: var(--gold); }
     .card {
-      background: var(--card);
+      background: linear-gradient(160deg, #131b26 0%, #0b1017 100%);
       border: 1px solid var(--border);
-      border-radius: 14px;
-      padding: 12px;
-      max-width: 100%;
+      border-radius: 16px;
+      padding: 12px 14px;
+      box-shadow: 0 12px 32px rgba(0, 0, 0, 0.5);
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
     }
-    .head-row {
+    .header {
       display: flex;
       justify-content: space-between;
       align-items: center;
       gap: 8px;
-      margin-bottom: 6px;
-      flex-wrap: wrap;
     }
-    .title { margin: 0; font-size: 16px; color: var(--gold); }
-    .controls { display: flex; gap: 6px; flex-wrap: wrap; }
-    .toggle-btn {
-      background: #243746;
+    .title-wrap {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      min-width: 0;
+    }
+    .title {
+      margin: 0;
+      font-size: 13px;
+      font-weight: 700;
       color: var(--gold);
-      border: 1px solid var(--gold);
-      border-radius: 8px;
-      padding: 5px 10px;
-      font-size: 12px;
-      font-family: inherit;
-      cursor: pointer;
-    }
-    .toggle-btn.secondary {
-      color: var(--text);
-      border-color: var(--border);
-    }
-    .muted { color: var(--muted); font-size: 12px; margin-bottom: 10px; }
-    .wrap {
-      overflow-x: auto;
-      -webkit-overflow-scrolling: touch;
-      max-height: 62dvh;
-    }
-    table { width: 100%; border-collapse: collapse; font-size: 12px; }
-    th, td {
-      border: 1px solid var(--border);
-      padding: 8px 10px;
-      text-align: center;
       white-space: nowrap;
-      min-width: 124px;
     }
-    th { background: #243746; position: sticky; top: 0; z-index: 1; }
-    th.sub-th { top: 43px; font-size: 11px; color: var(--muted); padding: 5px 8px; min-width: 92px; }
-    th:first-child, td:first-child {
-      position: sticky;
-      right: 0;
-      z-index: 2;
-      background: #1b2836;
-      text-align: right;
-      min-width: 130px;
-      max-width: 160px;
+    .week-pill {
+      font-size: 10px;
+      color: #d9e4f0;
+      background: rgba(203, 180, 112, 0.12);
+      border: 1px solid rgba(203, 180, 112, 0.25);
+      padding: 2px 7px;
+      border-radius: 999px;
+      white-space: nowrap;
+    }
+    .right-meta {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      flex-shrink: 0;
+    }
+    .score {
+      font-size: 11px;
+      font-weight: 700;
+      color: var(--emerald);
+      white-space: nowrap;
+    }
+    .badge {
+      font-size: 9.5px;
+      color: var(--muted);
+      background: rgba(255, 255, 255, 0.03);
+      border: 1px solid rgba(255, 255, 255, 0.08);
+      padding: 2px 7px;
+      border-radius: 999px;
+      white-space: nowrap;
+    }
+    .days-head {
+      display: grid;
+      grid-template-columns: minmax(92px, 1.35fr) repeat(7, 1fr);
+      gap: 4px;
+      align-items: center;
+      font-size: 9.5px;
+      color: var(--muted);
+      padding: 0 2px;
+    }
+    .day-lbl {
+      text-align: center;
+      user-select: none;
+    }
+    .habits-list {
+      display: flex;
+      flex-direction: column;
+      gap: 5px;
+    }
+    .habit-row {
+      display: grid;
+      grid-template-columns: minmax(92px, 1.35fr) repeat(7, 1fr);
+      gap: 4px;
+      align-items: center;
+      padding: 4px 6px;
+      border-radius: 10px;
+      background: rgba(255, 255, 255, 0.022);
+      border: 1px solid rgba(255, 255, 255, 0.05);
+    }
+    .habit-name {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      font-size: 10.8px;
+      color: #e8eff7;
+      white-space: nowrap;
       overflow: hidden;
       text-overflow: ellipsis;
+      cursor: pointer;
     }
-    th:first-child { background: #243746; z-index: 3; }
-    td.clickable { cursor: pointer; user-select: none; }
-    td.clickable:hover { outline: 1px solid var(--gold); }
-    .ok { color: var(--ok); background: rgba(94,194,139,0.2); font-weight: 700; }
-    .miss { color: var(--warn); background: rgba(229,184,75,0.16); }
-    .pending { color: var(--muted); background: rgba(159,176,194,0.06); }
-    .sub-lbl { display: block; font-size: 10px; color: var(--muted); margin-top: 2px; font-weight: 400; }
+    .dot {
+      width: 7px;
+      height: 7px;
+      border-radius: 50%;
+      flex-shrink: 0;
+    }
+    .cell {
+      height: 20px;
+      border-radius: 6px;
+      background: var(--empty);
+      border: 1px solid rgba(255, 255, 255, 0.06);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      transition: transform 0.12s ease, border-color 0.12s ease;
+      padding: 0;
+    }
+    .cell:active { transform: scale(0.93); }
+    .cell.done::after {
+      content: "";
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      background: var(--cell-color, var(--emerald));
+      box-shadow: 0 0 8px rgba(56, 178, 140, 0.45);
+    }
+    .cell.selected {
+      border-color: rgba(255, 255, 255, 0.55);
+    }
+    .cycle-box {
+      display: flex;
+      flex-direction: column;
+      gap: 5px;
+      padding-top: 4px;
+      border-top: 1px solid rgba(255, 255, 255, 0.06);
+    }
+    .cycle-top {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-size: 9.8px;
+      color: var(--muted);
+    }
+    .cycle-bars {
+      display: grid;
+      grid-template-columns: repeat(10, 1fr);
+      gap: 4px;
+    }
+    .week-seg {
+      height: 12px;
+      border-radius: 4px;
+      background: rgba(255, 255, 255, 0.05);
+      border: 1px solid rgba(255, 255, 255, 0.07);
+      overflow: hidden;
+      position: relative;
+      cursor: pointer;
+    }
+    .week-seg.current {
+      border-color: rgba(203, 180, 112, 0.75);
+    }
+    .week-fill {
+      height: 100%;
+      width: 0%;
+      background: linear-gradient(90deg, rgba(203, 180, 112, 0.55), var(--emerald));
+      transition: width 0.25s ease;
+    }
+    .status-line {
+      font-size: 10px;
+      color: #b7c6d6;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      min-height: 14px;
+    }
+    @media (max-width: 520px) {
+      .frame { padding: 5px; }
+      .card { padding: 9px 10px; border-radius: 14px; gap: 7px; }
+      .title { font-size: 11.5px; }
+      .days-head, .habit-row {
+        grid-template-columns: minmax(74px, 1.25fr) repeat(7, 1fr);
+        gap: 3px;
+      }
+      .habit-name { font-size: 9.8px; gap: 4px; }
+      .cell { height: 18px; border-radius: 5px; }
+      .week-seg { height: 10px; }
+    }
   </style>
 </head>
 <body>
-  <div class="topbar">
-    <strong>عادت‌ها و سلامت</strong>
-    <div class="nav">
-      <a href="index.html">خلاصه</a>
-      <a href="pacing.html">مسیر زندگی</a>
-      <a href="aone.html">AONE</a>
-      <a href="independent.html">مستقل</a>
-      <a class="active" href="habits.html">عادت‌ها</a>
-    </div>
-  </div>
-
-  <div class="card">
-    <div class="head-row">
-      <h1 class="title" id="pageTitle">ماتریس هفتگی عادت‌ها (چرخشی ۱۰ هفته‌ای)</h1>
-      <div class="controls">
-        <button class="toggle-btn" id="renewCycle" type="button">+ تمدید ۱۰ هفته</button>
-        <button class="toggle-btn secondary" id="toggleMode" type="button">تفکیک روزهای هفته</button>
-        <button class="toggle-btn secondary" id="syncBtn" type="button">همگام‌سازی</button>
+  <div class="frame">
+    <div class="card">
+      <div class="header">
+        <div class="title-wrap">
+          <h1 class="title">نبض عادت‌ها</h1>
+          <span class="week-pill" id="weekLabel">هفته جاری</span>
+        </div>
+        <div class="right-meta">
+          <span class="score" id="weekScore">0%</span>
+          <span class="badge" id="syncStatus">همگام با شیت</span>
+        </div>
       </div>
-    </div>
-    <div class="muted" id="summary">در حال دریافت...</div>
-    <div class="wrap">
-      <table id="matrix">
-        <thead><tr><th>عادت</th><th>هفته اول دی 1405</th></tr></thead>
-        <tbody><tr><td colspan="2" class="muted">در حال دریافت...</td></tr></tbody>
-      </table>
+
+      <div class="days-head">
+        <span>عادت</span>
+        <span class="day-lbl">ش</span>
+        <span class="day-lbl">ی</span>
+        <span class="day-lbl">د</span>
+        <span class="day-lbl">س</span>
+        <span class="day-lbl">چ</span>
+        <span class="day-lbl">پ</span>
+        <span class="day-lbl">ج</span>
+      </div>
+
+      <div class="habits-list" id="habitsList"></div>
+
+      <div class="cycle-box">
+        <div class="cycle-top">
+          <span>چرخه ۱۰هفته‌ای (از ۱۴۰۵/۱۰/۰۱)</span>
+          <span id="cycleSummary">۰/۱۰ هفته</span>
+        </div>
+        <div class="cycle-bars" id="cycleBars"></div>
+        <div class="status-line" id="statusLine">برای دیدن وضعیت دقیق، روی خانه یا هفته بزنید.</div>
+      </div>
     </div>
   </div>
 
   <script>
-    const WEBAPP_URL = "https://script.google.com/macros/s/AKfycbwQmkoxubFSNAWYDutwDGwvw0LksTBS6YgNvR1IKXj0UkwgDJ0f3GpjD0gZBFmeJMp0/exec";
-    const STORAGE_KEY = "aone_habits_overrides_v1";
-
-    // شروع واقعیِ جدول از ۱ دی ۱۴۰۵ (معادل 2026-12-22)؛ امروز (1405/09/30) وارد جدول نمی‌شود
-    const FIRST_DAY_UTC_MS = Date.UTC(2026, 11, 22);
-    const CYCLE_SIZE = 10;
-    const AUTO_RENEW = true;
-    const ORD_NAMES = ["اول", "دوم", "سوم", "چهارم", "پنجم"];
-    const MONTHS = [
-      "فروردین", "اردیبهشت", "خرداد", "تیر", "مرداد", "شهریور",
-      "مهر", "آبان", "آذر", "دی", "بهمن", "اسفند"
-    ];
-
-    function gregorianToJalali(gy, gm, gd) {
-      const g_d_m = [0, 31, 59, 90, 120, 151, 181, 212, 243, 273, 304, 334];
-      const gy2 = (gm > 2) ? (gy + 1) : gy;
-      let days = 355666 + (365 * gy) + Math.floor((gy2 + 3) / 4) - Math.floor((gy2 + 99) / 100) + Math.floor((gy2 + 399) / 400) + gd + g_d_m[gm - 1];
-      let jy = -1595 + (33 * Math.floor(days / 12053));
-      days %= 12053;
-      jy += 4 * Math.floor(days / 1461);
-      days %= 1461;
-      if (days > 365) {
-        jy += Math.floor((days - 1) / 365);
-        days = (days - 1) % 365;
-      }
-      const jm = (days < 186) ? 1 + Math.floor(days / 31) : 7 + Math.floor((days - 186) / 30);
-      const jd = 1 + ((days < 186) ? (days % 31) : ((days - 186) % 30));
-      return [jy, jm, jd];
-    }
-
-    function pad2(n) { return String(n).padStart(2, "0"); }
-
-    function formatJalaliDateByDayIndex(dayIdx) {
-      const dt = new Date(FIRST_DAY_UTC_MS + dayIdx * 86400000);
-      const [jy, jm, jd] = gregorianToJalali(dt.getUTCFullYear(), dt.getUTCMonth() + 1, dt.getUTCDate());
-      return `${jy}/${pad2(jm)}/${pad2(jd)}`;
-    }
-
-    function buildRollingWeekLabels(totalWeeks) {
-      const labels = [];
-      let year = 1405;
-      let monthIdx = 9; // دی
-      let weekInMonth = 1;
-
-      for (let i = 0; i < totalWeeks; i++) {
-        const ord = ORD_NAMES[Math.min(weekInMonth - 1, ORD_NAMES.length - 1)];
-        labels.push(`هفته ${ord} ${MONTHS[monthIdx]} ${year}`);
-
-        weekInMonth += 1;
-        if (weekInMonth > 4 && monthIdx !== 11) {
-          weekInMonth = 1;
-          monthIdx += 1;
-          if (monthIdx > 11) {
-            monthIdx = 0;
-            year += 1;
-          }
-        } else if (weekInMonth > 5 && monthIdx === 11) {
-          weekInMonth = 1;
-          monthIdx = 0;
-          year += 1;
-        }
-      }
-      return labels;
-    }
-
-    let expandedDays = false;
-    let extraCycles = 0;
-    let cachedMatrix = [];
-    let localOverrides = loadOverrides();
-
-    function loadOverrides() {
-      try {
-        return JSON.parse(localStorage.getItem(STORAGE_KEY) || '{"days":{},"weeks":{}}');
-      } catch {
-        return { days: {}, weeks: {} };
-      }
-    }
-
-    function saveOverrides() {
-      localStorage.setItem(STORAGE_KEY, JSON.stringify(localOverrides));
-    }
-
-    function cycleState(current) {
-      if (current === 1) return 0;
-      if (current === 0) return null;
-      return 1;
-    }
-
-    function getDayValue(habitName, dayIdx, rawVal) {
-      const key = `${habitName}__${dayIdx}`;
-      if (Object.prototype.hasOwnProperty.call(localOverrides.days, key)) {
-        return localOverrides.days[key];
-      }
-      return rawVal;
-    }
-
-    function getWeekValue(habitName, weekIdx, rawVal) {
-      const key = `${habitName}__${weekIdx}`;
-      if (Object.prototype.hasOwnProperty.call(localOverrides.weeks, key)) {
-        return localOverrides.weeks[key];
-      }
-      return rawVal;
-    }
-
-    function getTargetWeekCount() {
-      const maxDataWeeks = cachedMatrix.reduce(
-        (m, r) => Math.max(m, Array.isArray(r.days) ? Math.ceil(r.days.length / 7) : 0),
-        0
-      );
-      const baseCycles = Math.max(1, Math.ceil(maxDataWeeks / CYCLE_SIZE));
-      const nearEndBonus = (AUTO_RENEW && maxDataWeeks > 0 && maxDataWeeks % CYCLE_SIZE === 0) ? 1 : 0;
-      return (baseCycles + nearEndBonus + extraCycles) * CYCLE_SIZE;
-    }
-
-    function computeWeekSummary(habitName, weekIdx, rawDays) {
-      const manual = getWeekValue(habitName, weekIdx, undefined);
-      if (manual === 1) return { state: "ok", text: "✓ انجام شد" };
-      if (manual === 0) return { state: "miss", text: "✕ انجام نشد" };
-
-      const start = weekIdx * 7;
-      const vals = [];
-      for (let i = start; i < start + 7; i++) {
-        const v = getDayValue(habitName, i, Array.isArray(rawDays) ? rawDays[i] : undefined);
-        if (v === 1 || v === 0) vals.push(v);
-      }
-      if (!vals.length) return { state: "pending", text: "—" };
-      const pct = Math.round((vals.filter(v => v === 1).length / vals.length) * 100);
-      return pct >= 70
-        ? { state: "ok", text: `✓ ${pct}%` }
-        : { state: "miss", text: `✕ ${pct}%` };
-    }
-
-    function renderMatrix() {
-      const weekCount = getTargetWeekCount();
-      const labels = buildRollingWeekLabels(weekCount);
-      document.getElementById("toggleMode").textContent = expandedDays ? "نمای خلاصه هفتگی" : "تفکیک روزهای هفته";
-
-      const thead = document.querySelector("#matrix thead");
-      const tbody = document.querySelector("#matrix tbody");
-
-      if (!expandedDays) {
-        thead.innerHTML = `<tr><th>عادت</th>${labels.map(w => `<th>${w}</th>`).join("")}</tr>`;
-        tbody.innerHTML = cachedMatrix.map(r => {
-          const cells = labels.map((_, wIdx) => {
-            const info = computeWeekSummary(r.name, wIdx, r.days);
-            return `<td class="${info.state} clickable" data-habit="${r.name}" data-week="${wIdx}">${info.text}</td>`;
-          }).join("");
-          return `<tr><td title="${r.name || "—"}">${r.name || "—"}</td>${cells}</tr>`;
-        }).join("");
-
-        tbody.querySelectorAll("td.clickable").forEach(td => {
-          td.addEventListener("click", () => {
-            const habit = td.dataset.habit;
-            const wIdx = Number(td.dataset.week);
-            const cur = getWeekValue(habit, wIdx, null);
-            localOverrides.weeks[`${habit}__${wIdx}`] = cur === 1 ? 0 : (cur === 0 ? null : 1);
-            saveOverrides();
-            renderMatrix();
-          });
-        });
-        return;
-      }
-
-      const topRow = [`<th rowspan="2">عادت</th>`];
-      const subRow = [];
-      labels.forEach((wLabel, wIdx) => {
-        topRow.push(`<th colspan="7">${wLabel}</th>`);
-        for (let d = 0; d < 7; d++) {
-          const dayIdx = wIdx * 7 + d;
-          subRow.push(`<th class="sub-th">${formatJalaliDateByDayIndex(dayIdx)}</th>`);
-        }
-      });
-      thead.innerHTML = `<tr>${topRow.join("")}</tr><tr>${subRow.join("")}</tr>`;
-
-      tbody.innerHTML = cachedMatrix.map(r => {
-        const cells = [];
-        for (let dayIdx = 0; dayIdx < weekCount * 7; dayIdx++) {
-          const d = getDayValue(r.name, dayIdx, Array.isArray(r.days) ? r.days[dayIdx] : undefined);
-          if (d === 1) cells.push(`<td class="ok clickable" data-habit="${r.name}" data-day="${dayIdx}">✓</td>`);
-          else if (d === 0) cells.push(`<td class="miss clickable" data-habit="${r.name}" data-day="${dayIdx}">✕</td>`);
-          else cells.push(`<td class="pending clickable" data-habit="${r.name}" data-day="${dayIdx}">—</td>`);
-        }
-        return `<tr><td title="${r.name || "—"}">${r.name || "—"}</td>${cells.join("")}</tr>`;
-      }).join("");
-
-      tbody.querySelectorAll("td.clickable").forEach(td => {
-        td.addEventListener("click", () => {
-          const habit = td.dataset.habit;
-          const dayIdx = Number(td.dataset.day);
-          const cur = getDayValue(habit, dayIdx, undefined);
-          localOverrides.days[`${habit}__${dayIdx}`] = cycleState(cur);
-          saveOverrides();
-          renderMatrix();
-        });
-      });
-    }
-
-    document.getElementById("renewCycle").addEventListener("click", () => {
-      extraCycles += 1;
-      renderMatrix();
-    });
-
-    document.getElementById("toggleMode").addEventListener("click", () => {
-      expandedDays = !expandedDays;
-      renderMatrix();
-    });
-
-    document.getElementById("syncBtn").addEventListener("click", async () => {
-      const btn = document.getElementById("syncBtn");
-      btn.textContent = "در حال ارسال...";
-      try {
-        await fetch(WEBAPP_URL, {
-          method: "POST",
-          mode: "no-cors",
-          headers: { "Content-Type": "text/plain;charset=utf-8" },
-          body: JSON.stringify({ action: "syncHabits", overrides: localOverrides })
-        });
-        btn.textContent = "ارسال شد";
-      } catch {
-        btn.textContent = "فقط محلی ذخیره شد";
-      }
-      setTimeout(() => { btn.textContent = "همگام‌سازی"; }, 2000);
-    });
-
-    async function init() {
-      try {
-        const res = await fetch(WEBAPP_URL);
-        const data = await res.json();
-        const habits = data.habits || {};
-        cachedMatrix = Array.isArray(habits.matrix) ? habits.matrix : [];
-
-        document.getElementById("summary").textContent =
-          `عادت‌ها: ${habits.summary || "نیازمند دریافت اطلاعات"} | شروع جدول: ۱۴۰۵/۱۰/۰۱ | کلیک روی هر خانه = تغییر وضعیت`;
-
-        renderMatrix();
-      } catch (e) {
-        document.getElementById("summary").textContent = "خطا در دریافت اطلاعات از Apps Script.";
-      }
-    }
-    init();
-  </script>
-</body>
-</html>
+    const WEBAPP_URL = "
