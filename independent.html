@@ -3,89 +3,263 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>مستقل از AONE | داشبورد پیشرفت</title>
-  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+  <title>مستقل | داشبورد پیشرفت</title>
   <style>
-    :root { --bg: #0f1720; --card: #1b2836; --border: #2c3e52; --text: #e8eef5; --muted: #9fb0c2; --gold: #CBB470; }
+    :root {
+      --bg: #0a0e14;
+      --border: rgba(155, 114, 207, 0.22);
+      --text: #eef3f8;
+      --muted: #8b9bb0;
+      --copper: #d97757;
+      --violet: #9b72cf;
+      --teal: #2ec4b6;
+    }
     * { box-sizing: border-box; }
-    body { margin: 0; padding: 14px; font-family: Tahoma, Vazirmatn, sans-serif; background: var(--bg); color: var(--text); }
-    .topbar { display: flex; justify-content: space-between; align-items: center; gap: 8px; margin-bottom: 12px; padding-bottom: 10px; border-bottom: 1px solid var(--border); }
-    .nav { display: flex; gap: 6px; flex-wrap: wrap; }
-    .nav a { color: var(--text); text-decoration: none; font-size: 12px; padding: 6px 10px; border: 1px solid var(--border); border-radius: 8px; background: var(--card); }
-    .nav a.active { border-color: var(--gold); color: var(--gold); }
-    .card { background: var(--card); border: 1px solid var(--border); border-radius: 14px; padding: 14px; }
-    .title { margin: 0 0 10px 0; font-size: 17px; color: var(--gold); }
-    .chart-wrap { position: relative; height: 250px; width: 100%; }
-    .list { margin: 12px 0 0 0; padding-right: 18px; line-height: 2; font-size: 13px; }
-    .keepsake { margin-top: 14px; padding-top: 10px; border-top: 1px dashed var(--border); }
-    .chip { display: inline-block; margin: 4px 0 0 6px; padding: 3px 10px; border-radius: 999px; font-size: 12px; color: var(--gold); border: 1px solid var(--gold); background: rgba(203,180,112,0.14); }
-    .muted { color: var(--muted); font-size: 13px; }
+    html, body {
+      margin: 0;
+      padding: 0;
+      background: var(--bg);
+      color: var(--text);
+      font-family: Tahoma, Vazirmatn, sans-serif;
+      overflow: hidden;
+    }
+    .frame {
+      width: 100%;
+      max-width: 760px;
+      margin: 0 auto;
+      padding: 10px;
+    }
+    .card {
+      background: linear-gradient(160deg, #161424 0%, #0d121a 100%);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      padding: 12px 14px;
+      box-shadow: 0 12px 32px rgba(0, 0, 0, 0.48);
+    }
+    .header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 8px;
+      gap: 8px;
+    }
+    .title {
+      margin: 0;
+      font-size: 13px;
+      font-weight: 700;
+      color: var(--violet);
+      letter-spacing: 0.2px;
+    }
+    .badge {
+      font-size: 10px;
+      color: var(--muted);
+      border: 1px solid rgba(255,255,255,0.08);
+      padding: 2px 8px;
+      border-radius: 999px;
+      white-space: nowrap;
+    }
+    .content {
+      display: grid;
+      grid-template-columns: 152px 1fr;
+      gap: 12px;
+      align-items: center;
+    }
+    .donut-wrap {
+      width: 152px;
+      height: 152px;
+      margin: 0 auto;
+    }
+    .legend {
+      display: flex;
+      flex-direction: column;
+      gap: 7px;
+      min-width: 0;
+    }
+    .item {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      padding: 7px 10px;
+      border-radius: 10px;
+      background: rgba(255, 255, 255, 0.025);
+      border: 1px solid rgba(255, 255, 255, 0.05);
+      font-size: 11.5px;
+    }
+    .item-left {
+      display: flex;
+      align-items: center;
+      gap: 7px;
+      min-width: 0;
+    }
+    .dot {
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      flex-shrink: 0;
+    }
+    .item-name {
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+    .item-meta {
+      white-space: nowrap;
+      font-weight: 700;
+      font-size: 11px;
+    }
+    .item-weight {
+      color: var(--muted);
+      font-weight: 400;
+      font-size: 10px;
+      margin-right: 3px;
+    }
+    @media (max-width: 520px) {
+      .frame { padding: 6px; }
+      .card { padding: 10px; border-radius: 14px; }
+      .content {
+        grid-template-columns: 116px 1fr;
+        gap: 8px;
+      }
+      .donut-wrap {
+        width: 116px;
+        height: 116px;
+      }
+      .item {
+        padding: 5px 7px;
+        font-size: 10.5px;
+      }
+    }
   </style>
 </head>
 <body>
-  <div class="topbar">
-    <strong>مستقل از AONE</strong>
-    <div class="nav">
-      <a href="index.html">خلاصه</a>
-      <a href="pacing.html">مسیر زندگی</a>
-      <a href="aone.html">AONE</a>
-      <a class="active" href="independent.html">مستقل</a>
-      <a href="habits.html">عادت‌ها</a>
-    </div>
-  </div>
-
-  <div class="card">
-    <h1 class="title">پروژه‌های مستقل از AONE (کاشان و فروش ملک اصفهان)</h1>
-    <div class="chart-wrap"><canvas id="indChart"></canvas></div>
-    <ul class="list" id="indList"></ul>
-    <div class="keepsake">
-      <div style="font-size:12px;color:var(--gold);font-weight:700;">یادگارهای تکمیل‌شده (۱۰۰٪)</div>
-      <div id="indKeepsakes"></div>
+  <div class="frame">
+    <div class="card">
+      <div class="header">
+        <h1 class="title">ساختار و پیشرفت مستقل</h1>
+        <span class="badge" id="syncStatus">همگام با شیت</span>
+      </div>
+      <div class="content">
+        <div class="donut-wrap">
+          <svg id="donut" viewBox="0 0 180 180" width="100%" height="100%"></svg>
+        </div>
+        <div class="legend" id="legend"></div>
+      </div>
     </div>
   </div>
 
   <script>
     const WEBAPP_URL = "https://script.google.com/macros/s/AKfycbwQmkoxubFSNAWYDutwDGwvw0LksTBS6YgNvR1IKXj0UkwgDJ0f3GpjD0gZBFmeJMp0/exec";
-    async function init() {
-      const res = await fetch(WEBAPP_URL);
-      const data = await res.json();
-      const projects = Array.isArray(data.projects) ? data.projects : [];
-      const items = projects.filter(p =>
-        String(p.group || "").toLowerCase() !== "aone" &&
-        !String(p.name || "").toLowerCase().includes("aone")
+
+    // وزن‌ها و عناوین پیش‌فرض بدون داده ساختگی (تا زمان دریافت از شیت روی 0% می‌مانند)
+    const DEFAULT_ITEMS = [
+      { key: "finance", title: "استقلال مالی و درآمد", weight: 40, progress: 0, color: "#d97757" },
+      { key: "skill", title: "مهارت و رشد شخصی", weight: 30, progress: 0, color: "#9b72cf" },
+      { key: "assets", title: "دارایی و نظم فردی", weight: 30, progress: 0, color: "#2ec4b6" }
+    ];
+
+    function renderDonut(items) {
+      const svg = document.getElementById("donut");
+      const legend = document.getElementById("legend");
+      const cx = 90, cy = 90, r = 64, strokeW = 16;
+      const circ = 2 * Math.PI * r;
+      const totalWeight = items.reduce((sum, i) => sum + i.weight, 0) || 1;
+      const totalPct = Math.round(
+        items.reduce((sum, i) => sum + (i.progress * i.weight) / totalWeight, 0)
       );
 
-      const completed = items.filter(p => Number(p.progress) >= 100 || p.status === "completed");
-      const active = items.filter(p => !(Number(p.progress) >= 100 || p.status === "completed"));
+      let offset = 0;
+      let arcs = `
+        <circle cx="${cx}" cy="${cy}" r="${r}" fill="none"
+          stroke="rgba(255,255,255,0.06)" stroke-width="${strokeW}" />
+      `;
 
-      document.getElementById("indKeepsakes").innerHTML = completed.length
-        ? completed.map(p => `<span class="chip">${p.name} — ۱۰۰٪</span>`).join("")
-        : `<span class="muted">هنوز مورد تکمیل‌شده‌ای ثبت نشده است.</span>`;
+      items.forEach(item => {
+        const segLen = (item.weight / totalWeight) * circ;
+        const gap = 4;
+        const usableLen = Math.max(0, segLen - gap);
+        const fillLen = usableLen * Math.max(0, Math.min(1, item.progress / 100));
 
-      document.getElementById("indList").innerHTML = active.length
-        ? active.map(p => `<li>${p.name} — ${Number(p.progress) || 0}%</li>`).join("")
-        : `<li class="muted">مورد فعالی ثبت نشده است.</li>`;
+        arcs += `
+          <circle cx="${cx}" cy="${cy}" r="${r}" fill="none"
+            stroke="${item.color}" stroke-opacity="0.2" stroke-width="${strokeW}"
+            stroke-dasharray="${usableLen} ${circ}" stroke-dashoffset="${-offset}"
+            transform="rotate(-90 ${cx} ${cy})" />
+        `;
 
-      new Chart(document.getElementById("indChart"), {
-        type: "doughnut",
-        data: {
-          labels: active.map(p => p.name),
-          datasets: [{
-            data: active.map(p => (Number(p.progress) > 0 ? Number(p.progress) : 1)),
-            backgroundColor: ["#64b5f6", "#5ec28b", "#e5b84b", "#e06c75"],
-            borderColor: "#1b2836",
-            borderWidth: 2
-          }]
-        },
-        options: {
-          responsive: true,
-          maintainAspectRatio: false,
-          cutout: "62%",
-          plugins: { legend: { display: false } }
+        if (fillLen > 0) {
+          arcs += `
+            <circle cx="${cx}" cy="${cy}" r="${r}" fill="none"
+              stroke="${item.color}" stroke-width="${strokeW}" stroke-linecap="round"
+              stroke-dasharray="${fillLen} ${circ}" stroke-dashoffset="${-offset}"
+              transform="rotate(-90 ${cx} ${cy})" />
+          `;
         }
+
+        offset += segLen;
+      });
+
+      svg.innerHTML = `
+        ${arcs}
+        <text x="${cx}" y="${cy - 2}" text-anchor="middle" fill="#eef3f8" font-size="22" font-weight="700">${totalPct}%</text>
+        <text x="${cx}" y="${cy + 16}" text-anchor="middle" fill="#8b9bb0" font-size="10">کل مستقل</text>
+      `;
+
+      legend.innerHTML = items.map(item => `
+        <div class="item">
+          <div class="item-left">
+            <span class="dot" style="background:${item.color}"></span>
+            <span class="item-name" title="${item.title}">${item.title}</span>
+          </div>
+          <span class="item-meta" style="color:${item.color}">
+            ${item.progress}%<span class="item-weight">(${item.weight}%)</span>
+          </span>
+        </div>
+      `).join("");
+    }
+
+    function extractIndependentFromWebApp(data) {
+      const milestones =
+        data?.independent?.milestones ||
+        data?.personal?.milestones ||
+        data?.standalone?.milestones ||
+        [];
+
+      if (!Array.isArray(milestones) || !milestones.length) return DEFAULT_ITEMS;
+
+      return DEFAULT_ITEMS.map((item, idx) => {
+        const match =
+          milestones.find(m => {
+            const title = String(m.title || m.name || "");
+            if (item.key === "finance") return /مالی|درآمد|فروش|ملک/.test(title);
+            if (item.key === "skill") return /مهارت|یادگیری|تحصیل|رشد/.test(title);
+            if (item.key === "assets") return /دارایی|نظم|سلامت|شخصی/.test(title);
+            return false;
+          }) || milestones[idx];
+
+        const raw = match ? Number(match.progress ?? match.pct ?? 0) : 0;
+        return {
+          ...item,
+          title: match?.title || match?.name || item.title,
+          progress: Number.isFinite(raw) ? raw : 0
+        };
       });
     }
-    init();
+
+    async function loadData() {
+      renderDonut(DEFAULT_ITEMS);
+      try {
+        const res = await fetch(WEBAPP_URL, { cache: "no-store" });
+        const data = await res.json();
+        const items = extractIndependentFromWebApp(data);
+        renderDonut(items);
+        document.getElementById("syncStatus").textContent = "به‌روز";
+      } catch {
+        document.getElementById("syncStatus").textContent = "آفلاین / ۰٪";
+      }
+    }
+
+    loadData();
   </script>
 </body>
 </html>
