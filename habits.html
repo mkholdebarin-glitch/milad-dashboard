@@ -66,6 +66,7 @@
       flex-wrap: wrap;
     }
     .title { margin: 0; font-size: 16px; color: var(--gold); }
+    .controls { display: flex; gap: 6px; flex-wrap: wrap; }
     .toggle-btn {
       background: #243746;
       color: var(--gold);
@@ -76,6 +77,10 @@
       font-family: inherit;
       cursor: pointer;
     }
+    .toggle-btn.secondary {
+      color: var(--text);
+      border-color: var(--border);
+    }
     .muted { color: var(--muted); font-size: 12px; margin-bottom: 10px; }
     .wrap {
       overflow-x: auto;
@@ -85,9 +90,10 @@
     table { width: 100%; border-collapse: collapse; font-size: 12px; }
     th, td {
       border: 1px solid var(--border);
-      padding: 7px 8px;
+      padding: 8px 10px;
       text-align: center;
       white-space: nowrap;
+      min-width: 112px;
     }
     th { background: #243746; position: sticky; top: 0; z-index: 1; }
     th:first-child, td:first-child {
@@ -96,7 +102,8 @@
       z-index: 2;
       background: #1b2836;
       text-align: right;
-      max-width: 150px;
+      min-width: 130px;
+      max-width: 160px;
       overflow: hidden;
       text-overflow: ellipsis;
     }
@@ -119,13 +126,17 @@
 
   <div class="card">
     <div class="head-row">
-      <h1 class="title">ماتریس روزانه عادت‌ها</h1>
-      <button class="toggle-btn" id="toggleRange" type="button">نمایش همه روزها</button>
+      <h1 class="title">ماتریس هفتگی عادت‌ها (چرخشی ۱۰ هفته‌ای)</h1>
+      <div class="controls">
+        <button class="toggle-btn" id="renewCycle" type="button">+ تمدید ۱۰ هفته</button>
+        <button class="toggle-btn secondary" id="toggleMode" type="button">نمای روزانه</button>
+        <button class="toggle-btn secondary" id="toggleRange" type="button" style="display:none;">نمایش همه روزها</button>
+      </div>
     </div>
     <div class="muted" id="summary">در حال دریافت...</div>
     <div class="wrap">
       <table id="matrix">
-        <thead><tr><th>عادت</th><th>وضعیت</th></tr></thead>
+        <thead><tr><th>عادت</th><th>هفته اول دی ۱۴۰۵</th></tr></thead>
         <tbody><tr><td colspan="2" class="muted">در حال دریافت...</td></tr></tbody>
       </table>
     </div>
@@ -133,24 +144,124 @@
 
   <script>
     const WEBAPP_URL = "https://script.google.com/macros/s/AKfycbwQmkoxubFSNAWYDutwDGwvw0LksTBS6YgNvR1IKXj0UkwgDJ0f3GpjD0gZBFmeJMp0/exec";
-    let showAllDays = false;
-    let cachedMatrix = [];
 
-    function renderMatrix() {
-      if (!cachedMatrix.length || !Array.isArray(cachedMatrix[0].days)) return;
+    const CYCLE_SIZE = 10;
+    const AUTO_RENEW = true;
+    const ORD_NAMES = ["اول", "دوم", "سوم", " چهارم", "پنجم"];
+    const MONTHS = [
+      "فروردین", "اردیبهشت", "خرداد", "تیر", "مرداد", "شهریور",
+      "مهر", "آبان", "آذر", "دی", "بهمن", "اسفند"
+    ];
+
+    // مبنا: هفته اول دی ۱۴۰۵ (شاخص ماه ۹ در آرایه MONTHS، سال ۱۴۰۵)
+    function buildRollingWeekLabels(totalWeeks) {
+      const labels = [];
+      let year = 1405;
+      let monthIdx = 9; // دی
+      let weekInMonth = 1;
+
+      for (let i = 0; i < totalWeeks; i++) {
+        const ord = ORD_NAMES[Math.min(weekInMonth - 1, ORD_NAMES.length - 1)].trim();
+        labels.push(`هفته ${ord} ${MONTHS[monthIdx]} ${year}`);
+
+        weekInMonth += 1;
+        if (weekInMonth > 4 && monthIdx !== 11) {
+          weekInMonth = 1;
+          monthIdx += 1;
+          if (monthIdx > 11) {
+            monthIdx = 0;
+            year += 1;
+          }
+        } else if (weekInMonth > 5 && monthIdx === 11) {
+          weekInMonth = 1;
+          monthIdx = 0;
+          year += 1;
+        }
+      }
+      return labels;
+    }
+
+    let viewMode = "weekly";
+    let showAllDays = false;
+    let extraCycles = 0;
+    let cachedMatrix = [];
+    let cachedWeekly = [];
+
+    function toWeeklyFromDays(days) {
+      if (!Array.isArray(days) || !days.length) return [];
+      const chunks = [];
+      for (let i = 0; i < days.length; i += 7) {
+        const part = days.slice(i, i + 7).filter(v => v === 1 || v === 0);
+        if (!part.length) chunks.push(null);
+        else {
+          const okCount = part.filter(v => v === 1).length;
+          chunks.push(Math.round((okCount / part.length) * 100));
+        }
+      }
+      return chunks;
+    }
+
+    function getTargetWeekCount(rows) {
+      const maxDataWeeks = rows.reduce(
+        (m, r) => Math.max(m, Array.isArray(r.weeks) ? r.weeks.length : 0),
+        0
+      );
+      const baseCycles = Math.max(1, Math.ceil(maxDataWeeks / CYCLE_SIZE));
+      const nearEndBonus = (AUTO_RENEW && maxDataWeeks > 0 && maxDataWeeks % CYCLE_SIZE === 0) ? 1 : 0;
+      return (baseCycles + nearEndBonus + extraCycles) * CYCLE_SIZE;
+    }
+
+    function renderWeekly() {
+      const rows = cachedWeekly.length
+        ? cachedWeekly
+        : cachedMatrix.map(r => ({ name: r.name, weeks: toWeeklyFromDays(r.days) }));
+
+      const weekCount = getTargetWeekCount(rows);
+      const labels = buildRollingWeekLabels(weekCount);
+
+      document.querySelector("#matrix thead").innerHTML =
+        `<tr><th>عادت</th>${labels.map(w => `<th>${w}</th>`).join("")}</tr>`;
+
+      document.querySelector("#matrix tbody").innerHTML = rows.map(r => {
+        const weeks = Array.isArray(r.weeks) ? r.weeks : [];
+        const cells = labels.map((_, idx) => {
+          const val = weeks[idx];
+          if (val === null || val === undefined || val === "") {
+            return `<td class="muted">—</td>`;
+          }
+          const num = Number(String(val).replace("%", ""));
+          if (!Number.isFinite(num)) return `<td class="muted">—</td>`;
+          if (num >= 70) return `<td class="ok">✓ ${num}%</td>`;
+          return `<td class="miss">✕ ${num}%</td>`;
+        }).join("");
+        return `<tr><td title="${r.name || "—"}">${r.name || "—"}</td>${cells}</tr>`;
+      }).join("");
+
+      document.getElementById("toggleMode").textContent = "نمای روزانه";
+      document.getElementById("toggleRange").style.display = "none";
+    }
+
+    function renderDaily() {
+      document.getElementById("toggleMode").textContent = "نمای هفتگی";
+      document.getElementById("toggleRange").style.display = "";
+
+      if (!cachedMatrix.length || !Array.isArray(cachedMatrix[0].days)) {
+        document.querySelector("#matrix thead").innerHTML = `<tr><th>عادت</th><th>وضعیت</th></tr>`;
+        document.querySelector("#matrix tbody").innerHTML =
+          `<tr><td colspan="2" class="muted">داده‌ای برای نمایش ثبت نشده است.</td></tr>`;
+        return;
+      }
+
       const totalDays = cachedMatrix[0].days.length;
       const startIdx = showAllDays ? 0 : Math.max(0, totalDays - 7);
-
       const headers = [];
-      for (let i = startIdx; i < totalDays; i++) {
-        headers.push(`<th>${i + 1}</th>`);
-      }
+      for (let i = startIdx; i < totalDays; i++) headers.push(`<th>روز ${i + 1}</th>`);
+
       document.querySelector("#matrix thead").innerHTML =
         `<tr><th>عادت</th>${headers.join("")}</tr>`;
 
       document.querySelector("#matrix tbody").innerHTML = cachedMatrix.map(r => {
-        const slice = r.days.slice(startIdx);
-        const cells = slice.map(d =>
+        const cells = r.days.slice(startIdx).map(d =>
           d === 1 ? `<td class="ok">✓</td>` : (d === 0 ? `<td class="miss">✕</td>` : `<td class="muted">—</td>`)
         ).join("");
         return `<tr><td title="${r.name}">${r.name}</td>${cells}</tr>`;
@@ -159,6 +270,22 @@
       document.getElementById("toggleRange").textContent =
         showAllDays ? "فقط ۷ روز اخیر" : "نمایش همه روزها";
     }
+
+    function renderMatrix() {
+      if (viewMode === "weekly") renderWeekly();
+      else renderDaily();
+    }
+
+    document.getElementById("renewCycle").addEventListener("click", () => {
+      extraCycles += 1;
+      viewMode = "weekly";
+      renderMatrix();
+    });
+
+    document.getElementById("toggleMode").addEventListener("click", () => {
+      viewMode = viewMode === "weekly" ? "daily" : "weekly";
+      renderMatrix();
+    });
 
     document.getElementById("toggleRange").addEventListener("click", () => {
       showAllDays = !showAllDays;
@@ -171,11 +298,12 @@
         const data = await res.json();
         const habits = data.habits || {};
         cachedMatrix = Array.isArray(habits.matrix) ? habits.matrix : [];
+        cachedWeekly = Array.isArray(habits.weekly) ? habits.weekly : [];
 
         document.getElementById("summary").textContent =
           `عادت‌ها: ${habits.summary || "نیازمند دریافت اطلاعات"} | تعداد روزهای دارای لاگ: ${habits.daysCount ?? "—"}`;
 
-        if (!cachedMatrix.length) {
+        if (!cachedMatrix.length && !cachedWeekly.length) {
           document.querySelector("#matrix tbody").innerHTML =
             `<tr><td colspan="2" class="muted">داده‌ای برای نمایش ثبت نشده است.</td></tr>`;
           return;
