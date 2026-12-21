@@ -12,9 +12,6 @@
       --muted: #8b9bb0;
       --gold: #CBB470;
       --emerald: #38b28c;
-      --ice: #5b9bd5;
-      --copper: #d97757;
-      --violet: #9b72cf;
       --empty: rgba(255, 255, 255, 0.045);
     }
     * { box-sizing: border-box; }
@@ -258,7 +255,7 @@
     <div class="card">
       <div class="header">
         <div class="title-wrap">
-          <h1 class="title">گزارش عادت‌ها</h1>
+          <h1 class="title">عادت‌های شخصی</h1>
           <span class="week-pill" id="weekLabel">هفته ۱</span>
         </div>
         <div class="right-meta">
@@ -295,12 +292,13 @@
     const WEBAPP_URL = "https://script.google.com/macros/s/AKfycbwQmkoxubFSNAWYDutwDGwvw0LksTBS6YgNvR1IKXj0UkwgDJ0f3GpjD0gZBFmeJMp0/exec";
     const DAY_NAMES = ["شنبه", "یک‌شنبه", "دوشنبه", "سه‌شنبه", "چهارشنبه", "پنج‌شنبه", "جمعه"];
 
-    // فقط گزارش؛ بدون تیکِ دستی و بدون داده‌ی ساختگی
+    // دقیقاً عادت‌های شخصیِ ثبت‌شده در Notion (بدون تیکِ دستی و بدون داده‌ی ساختگی)
     const DEFAULT_HABITS = [
-      { id: "deep_work", icon: "⚡", title: "کار عمیق",     color: "#CBB470", days: [false,false,false,false,false,false,false] },
-      { id: "fitness",   icon: "🏃", title: "ورزش و تحرک",  color: "#38b28c", days: [false,false,false,false,false,false,false] },
-      { id: "reading",   icon: "📚", title: "مطالعه / علم", color: "#5b9bd5", days: [false,false,false,false,false,false,false] },
-      { id: "review",    icon: "🧭", title: "مرور و نظم",   color: "#9b72cf", days: [false,false,false,false,false,false,false] }
+      { id: "gratitude", title: "شکرگزاری",   icon: "🙏", color: "#CBB470", days: [false,false,false,false,false,false,false] },
+      { id: "exercise",  title: "ورزش",        icon: "🏋️", color: "#38b28c", days: [false,false,false,false,false,false,false] },
+      { id: "diet",      title: "رژیم",        icon: "🥗", color: "#2ec4b6", days: [false,false,false,false,false,false,false] },
+      { id: "no_smoke",  title: "بدون سیگار",  icon: "🚭", color: "#d97757", days: [false,false,false,false,false,false,false] },
+      { id: "reading",   title: "مطالعه",      icon: "📖", color: "#5b9bd5", days: [false,false,false,false,false,false,false] }
     ];
 
     let state = {
@@ -407,54 +405,9 @@
       });
     }
 
-    function normalizeFromWebApp(data) {
-      const hBlock = data?.habits || {};
-      const currentIdx = Math.max(0, Math.min(9, Number(hBlock.currentWeekIndex ?? hBlock.weekIndex ?? 0) || 0));
-      const weekLabel = hBlock.weekLabel || `هفته ${currentIdx + 1}`;
-
-      let habits = state.habits;
-      if (Array.isArray(hBlock.items) && hBlock.items.length) {
-        habits = hBlock.items.slice(0, 6).map((item, i) => {
-          const fallback = DEFAULT_HABITS[i] || { id: `h_${i}`, icon: "•", title: `عادت ${i + 1}`, color: "#CBB470" };
-          const rawDays = Array.isArray(item.days) ? item.days : [];
-          return {
-            id: item.id || fallback.id,
-            icon: item.icon || fallback.icon,
-            title: item.title || item.name || fallback.title,
-            color: item.color || fallback.color,
-            days: Array.from({ length: 7 }, (_, d) => Boolean(rawDays[d]))
-          };
-        });
-      }
-
-      let cycleWeeks = state.cycleWeeks.map((w, i) =>
-        i === currentIdx ? { ...w, pct: calcWeekPct(habits) } : w
-      );
-      if (Array.isArray(hBlock.weeks) && hBlock.weeks.length) {
-        cycleWeeks = Array.from({ length: 10 }, (_, i) => {
-          const w = hBlock.weeks[i];
-          const pct = w ? Number(w.pct ?? w.progress ?? 0) : 0;
-          return { week: i + 1, pct: Number.isFinite(pct) ? pct : 0 };
-        });
-      }
-
-      state = { ...state, weekIndex: currentIdx, weekLabel, habits, cycleWeeks };
-    }
-
-    async function loadData() {
-      render();
-      try {
-        const res = await fetch(WEBAPP_URL, { cache: "no-store" });
-        const data = await res.json();
-        normalizeFromWebApp(data);
-        render();
-        document.getElementById("syncStatus").textContent = "به‌روز";
-      } catch {
-        document.getElementById("syncStatus").textContent = "ثابت / آفلاین";
-      }
-    }
-
-    loadData();
-  </script>
-</body>
-</html>
+    function matchDefaultHabit(title) {
+      const t = String(title || "");
+      if (/شکرگزاری|gratitude/i.test(t)) return "gratitude";
+      if (/ورزش|exercise|sport/i.test(t)) return "exercise";
+      if (/رژیم|diet/i.test(t)) return "diet";
+      if (/سی
