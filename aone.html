@@ -1,105 +1,61 @@
-<!doctype html>
-<html lang="fa" dir="rtl">
-<head>
-  <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>AONE | داشبورد پیشرفت</title>
-  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
-  <style>
-    :root {
-      --bg: #0f1720; --card: #1b2836; --border: #2c3e52;
-      --text: #e8eef5; --muted: #9fb0c2; --gold: #CBB470;
-    }
-    * { box-sizing: border-box; }
-    body { margin: 0; padding: 14px; font-family: Tahoma, Vazirmatn, sans-serif; background: var(--bg); color: var(--text); }
-    .topbar { display: flex; justify-content: space-between; align-items: center; gap: 8px; margin-bottom: 12px; padding-bottom: 10px; border-bottom: 1px solid var(--border); }
-    .nav { display: flex; gap: 6px; flex-wrap: wrap; }
-    .nav a { color: var(--text); text-decoration: none; font-size: 12px; padding: 6px 10px; border: 1px solid var(--border); border-radius: 8px; background: var(--card); }
-    .nav a.active { border-color: var(--gold); color: var(--gold); }
-    .card { background: var(--card); border: 1px solid var(--border); border-radius: 14px; padding: 14px; }
-    .title { margin: 0 0 10px 0; font-size: 17px; color: var(--gold); }
-    .chart-wrap { position: relative; height: 250px; width: 100%; }
-    .legend { list-style: none; margin: 12px 0 0 0; padding: 0; font-size: 13px; line-height: 2; }
-    .legend li { display: flex; align-items: center; gap: 8px; }
-    .dot { width: 10px; height: 10px; border-radius: 50%; flex-shrink: 0; }
-    .keepsake { margin-top: 14px; padding-top: 10px; border-top: 1px dashed var(--border); }
-    .chip { display: inline-block; margin: 4px 0 0 6px; padding: 3px 10px; border-radius: 999px; font-size: 12px; color: var(--gold); border: 1px solid var(--gold); background: rgba(203,180,112,0.14); }
-    .muted { color: var(--muted); font-size: 13px; }
-  </style>
-</head>
-<body>
-  <div class="topbar">
-    <strong>AONE</strong>
-    <div class="nav">
-      <a href="index.html">خلاصه</a>
-      <a href="pacing.html">مسیر زندگی</a>
-      <a class="active" href="aone.html">AONE</a>
-      <a href="independent.html">مستقل</a>
-      <a href="habits.html">عادت‌ها</a>
-    </div>
-  </div>
+<div id="aoneDonutBox" style="display:flex;gap:20px;align-items:center;flex-wrap:wrap;">
+  <svg id="aoneDonut" width="220" height="220" viewBox="0 0 220 220"></svg>
+  <div id="aoneLegend" style="display:flex;flex-direction:column;gap:8px;font-size:13px;"></div>
+</div>
 
-  <div class="card">
-    <h1 class="title">ساختار و پیشرفت AONE</h1>
-    <div class="chart-wrap"><canvas id="aoneChart"></canvas></div>
-    <ul class="legend" id="aoneList"></ul>
-    <div class="keepsake">
-      <div style="font-size:12px;color:var(--gold);font-weight:700;">یادگارهای تکمیل‌شده (۱۰۰٪)</div>
-      <div id="aoneKeepsakes"></div>
-    </div>
-  </div>
+<script>
+  function renderWeightedDonut(items) {
+    const svg = document.getElementById("aoneDonut");
+    const legend = document.getElementById("aoneLegend");
+    const cx = 110, cy = 110, r = 74, strokeW = 24;
+    const circ = 2 * Math.PI * r;
+    const totalWeight = items.reduce((s, x) => s + x.weight, 0) || 1;
+    const weightedTotalPct = Math.round(
+      items.reduce((s, x) => s + (x.progress * x.weight) / totalWeight, 0)
+    );
 
-  <script>
-    const WEBAPP_URL = "https://script.google.com/macros/s/AKfycbwQmkoxubFSNAWYDutwDGwvw0LksTBS6YgNvR1IKXj0UkwgDJ0f3GpjD0gZBFmeJMp0/exec";
-    const PALETTE = ["#CBB470", "#5ec28b", "#64b5f6", "#e5b84b", "#e06c75", "#9b87f5"];
-    const SUB_DOMAINS = ["مالی", "بازاریابی و CRM", "قراردادها", "قیمت‌گذاری", "زیرساخت و برند"];
+    let offset = 0;
+    let paths = "";
 
-    async function init() {
-      const res = await fetch(WEBAPP_URL);
-      const data = await res.json();
-      const projects = Array.isArray(data.projects) ? data.projects : [];
+    items.forEach(item => {
+      const segLen = (item.weight / totalWeight) * circ;
+      const fillLen = segLen * Math.max(0, Math.min(1, item.progress / 100));
 
-      const aoneItems = projects.filter(p =>
-        String(p.group || "").toLowerCase() === "aone" ||
-        String(p.name || "").toLowerCase().includes("aone")
-      );
+      // پس‌زمینه کم‌رنگ برای نشان دادن سهم کلِ آن مرحله
+      paths += `<circle cx="${cx}" cy="${cy}" r="${r}" fill="none"
+        stroke="${item.color}" stroke-opacity="0.18" stroke-width="${strokeW}"
+        stroke-dasharray="${segLen} ${circ}" stroke-dashoffset="${-offset}"
+        transform="rotate(-90 ${cx} ${cy})" />`;
 
-      const completed = aoneItems.filter(p => Number(p.progress) >= 100 || p.status === "completed");
-      const active = aoneItems.filter(p => !(Number(p.progress) >= 100 || p.status === "completed"));
+      // کمانِ پرشده بر اساس درصد واقعیِ پیشرفت
+      if (fillLen > 0) {
+        paths += `<circle cx="${cx}" cy="${cy}" r="${r}" fill="none"
+          stroke="${item.color}" stroke-width="${strokeW}" stroke-linecap="round"
+          stroke-dasharray="${fillLen} ${circ}" stroke-dashoffset="${-offset}"
+          transform="rotate(-90 ${cx} ${cy})" />`;
+      }
 
-      document.getElementById("aoneKeepsakes").innerHTML = completed.length
-        ? completed.map(p => `<span class="chip">${p.name} — ۱۰۰٪</span>`).join("")
-        : `<span class="muted">هنوز مورد تکمیل‌شده‌ای ثبت نشده است.</span>`;
+      offset += segLen;
+    });
 
-      const items = active.length
-        ? active.map(p => ({ name: p.name, pct: Number(p.progress) || 0 }))
-        : SUB_DOMAINS.map(name => ({ name, pct: null }));
+    svg.innerHTML = `
+      ${paths}
+      <text x="${cx}" y="${cy - 4}" text-anchor="middle" fill="#e8eef5" font-size="24" font-weight="700">${weightedTotalPct}%</text>
+      <text x="${cx}" y="${cy + 18}" text-anchor="middle" fill="#9fb0c2" font-size="11">پیشرفت کل AONE</text>
+    `;
 
-      document.getElementById("aoneList").innerHTML = items.map((it, i) => {
-        const labelPct = it.pct === null ? "نیازمند دریافت اطلاعات" : `${it.pct}%`;
-        return `<li><span class="dot" style="background:${PALETTE[i % PALETTE.length]}"></span><span>${it.name} — ${labelPct}</span></li>`;
-      }).join("");
+    legend.innerHTML = items.map(item => `
+      <div style="display:flex;align-items:center;gap:8px;">
+        <span style="width:10px;height:10px;border-radius:50%;background:${item.color};display:inline-block;"></span>
+        <span>${item.title} — <strong>${item.progress}%</strong> <small style="color:#9fb0c2;">(سهم ${item.weight}%)</small></span>
+      </div>
+    `).join("");
+  }
 
-      new Chart(document.getElementById("aoneChart"), {
-        type: "doughnut",
-        data: {
-          labels: items.map(it => it.name),
-          datasets: [{
-            data: items.map(it => (it.pct && it.pct > 0 ? it.pct : 1)),
-            backgroundColor: items.map((_, i) => PALETTE[i % PALETTE.length]),
-            borderColor: "#1b2836",
-            borderWidth: 2
-          }]
-        },
-        options: {
-          responsive: true,
-          maintainAspectRatio: false,
-          cutout: "62%",
-          plugins: { legend: { display: false } }
-        }
-      });
-    }
-    init();
-  </script>
-</body>
-</html>
+  // نمونه تست: زیرساخت ۵٪، بقیه ۰٪
+  renderWeightedDonut([
+    { title: "تکمیل زیرساخت AONE", weight: 40, progress: 5, color: "#CBB470" },
+    { title: "عقد اولین قرارداد مستقل و سودآور", weight: 30, progress: 0, color: "#5ec28b" },
+    { title: "تحویل موفق اولین پروژه", weight: 30, progress: 0, color: "#5aa9e6" }
+  ]);
+</script>
