@@ -1,0 +1,91 @@
+<!doctype html>
+<html lang="fa" dir="rtl">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>مستقل از AONE | داشبورد پیشرفت</title>
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+  <style>
+    :root { --bg: #0f1720; --card: #1b2836; --border: #2c3e52; --text: #e8eef5; --muted: #9fb0c2; --gold: #CBB470; }
+    * { box-sizing: border-box; }
+    body { margin: 0; padding: 14px; font-family: Tahoma, Vazirmatn, sans-serif; background: var(--bg); color: var(--text); }
+    .topbar { display: flex; justify-content: space-between; align-items: center; gap: 8px; margin-bottom: 12px; padding-bottom: 10px; border-bottom: 1px solid var(--border); }
+    .nav { display: flex; gap: 6px; flex-wrap: wrap; }
+    .nav a { color: var(--text); text-decoration: none; font-size: 12px; padding: 6px 10px; border: 1px solid var(--border); border-radius: 8px; background: var(--card); }
+    .nav a.active { border-color: var(--gold); color: var(--gold); }
+    .card { background: var(--card); border: 1px solid var(--border); border-radius: 14px; padding: 14px; }
+    .title { margin: 0 0 10px 0; font-size: 17px; color: var(--gold); }
+    .chart-wrap { position: relative; height: 250px; width: 100%; }
+    .list { margin: 12px 0 0 0; padding-right: 18px; line-height: 2; font-size: 13px; }
+    .keepsake { margin-top: 14px; padding-top: 10px; border-top: 1px dashed var(--border); }
+    .chip { display: inline-block; margin: 4px 0 0 6px; padding: 3px 10px; border-radius: 999px; font-size: 12px; color: var(--gold); border: 1px solid var(--gold); background: rgba(203,180,112,0.14); }
+    .muted { color: var(--muted); font-size: 13px; }
+  </style>
+</head>
+<body>
+  <div class="topbar">
+    <strong>مستقل از AONE</strong>
+    <div class="nav">
+      <a href="index.html">خلاصه</a>
+      <a href="pacing.html">مسیر زندگی</a>
+      <a href="aone.html">AONE</a>
+      <a class="active" href="independent.html">مستقل</a>
+      <a href="habits.html">عادت‌ها</a>
+    </div>
+  </div>
+
+  <div class="card">
+    <h1 class="title">پروژه‌های مستقل از AONE (کاشان و فروش ملک اصفهان)</h1>
+    <div class="chart-wrap"><canvas id="indChart"></canvas></div>
+    <ul class="list" id="indList"></ul>
+    <div class="keepsake">
+      <div style="font-size:12px;color:var(--gold);font-weight:700;">یادگارهای تکمیل‌شده (۱۰۰٪)</div>
+      <div id="indKeepsakes"></div>
+    </div>
+  </div>
+
+  <script>
+    const WEBAPP_URL = "https://script.google.com/macros/s/AKfycbwQmkoxubFSNAWYDutwDGwvw0LksTBS6YgNvR1IKXj0UkwgDJ0f3GpjD0gZBFmeJMp0/exec";
+    async function init() {
+      const res = await fetch(WEBAPP_URL);
+      const data = await res.json();
+      const projects = Array.isArray(data.projects) ? data.projects : [];
+      const items = projects.filter(p =>
+        String(p.group || "").toLowerCase() !== "aone" &&
+        !String(p.name || "").toLowerCase().includes("aone")
+      );
+
+      const completed = items.filter(p => Number(p.progress) >= 100 || p.status === "completed");
+      const active = items.filter(p => !(Number(p.progress) >= 100 || p.status === "completed"));
+
+      document.getElementById("indKeepsakes").innerHTML = completed.length
+        ? completed.map(p => `<span class="chip">${p.name} — ۱۰۰٪</span>`).join("")
+        : `<span class="muted">هنوز مورد تکمیل‌شده‌ای ثبت نشده است.</span>`;
+
+      document.getElementById("indList").innerHTML = active.length
+        ? active.map(p => `<li>${p.name} — ${Number(p.progress) || 0}%</li>`).join("")
+        : `<li class="muted">مورد فعالی ثبت نشده است.</li>`;
+
+      new Chart(document.getElementById("indChart"), {
+        type: "doughnut",
+        data: {
+          labels: active.map(p => p.name),
+          datasets: [{
+            data: active.map(p => (Number(p.progress) > 0 ? Number(p.progress) : 1)),
+            backgroundColor: ["#64b5f6", "#5ec28b", "#e5b84b", "#e06c75"],
+            borderColor: "#1b2836",
+            borderWidth: 2
+          }]
+        },
+        options: {
+          responsive: true,
+          maintainAspectRatio: false,
+          cutout: "62%",
+          plugins: { legend: { display: false } }
+        }
+      });
+    }
+    init();
+  </script>
+</body>
+</html>
