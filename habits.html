@@ -5,21 +5,103 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>عادت‌ها و سلامت | داشبورد پیشرفت</title>
   <style>
-    :root { --bg: #0f1720; --card: #1b2836; --border: #2c3e52; --text: #e8eef5; --muted: #9fb0c2; --gold: #CBB470; --ok: #5ec28b; --warn: #e5b84b; }
+    :root {
+      --bg: #0f1720;
+      --card: #1b2836;
+      --border: #2c3e52;
+      --text: #e8eef5;
+      --muted: #9fb0c2;
+      --gold: #CBB470;
+      --ok: #5ec28b;
+      --warn: #e5b84b;
+    }
     * { box-sizing: border-box; }
-    body { margin: 0; padding: 14px; font-family: Tahoma, Vazirmatn, sans-serif; background: var(--bg); color: var(--text); }
-    .topbar { display: flex; justify-content: space-between; align-items: center; gap: 8px; margin-bottom: 12px; padding-bottom: 10px; border-bottom: 1px solid var(--border); }
-    .nav { display: flex; gap: 6px; flex-wrap: wrap; }
-    .nav a { color: var(--text); text-decoration: none; font-size: 12px; padding: 6px 10px; border: 1px solid var(--border); border-radius: 8px; background: var(--card); }
+    body {
+      margin: 0;
+      padding: 12px;
+      font-family: Tahoma, Vazirmatn, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      overflow-x: hidden;
+    }
+    .topbar {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 8px;
+      margin-bottom: 10px;
+      padding-bottom: 8px;
+      border-bottom: 1px solid var(--border);
+      flex-wrap: nowrap;
+      overflow-x: auto;
+      scrollbar-width: none;
+    }
+    .topbar::-webkit-scrollbar { display: none; }
+    .topbar strong { white-space: nowrap; font-size: 14px; }
+    .nav { display: flex; gap: 6px; flex-wrap: nowrap; }
+    .nav a {
+      color: var(--text);
+      text-decoration: none;
+      font-size: 12px;
+      padding: 6px 10px;
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      background: var(--card);
+      white-space: nowrap;
+    }
     .nav a.active { border-color: var(--gold); color: var(--gold); }
-    .card { background: var(--card); border: 1px solid var(--border); border-radius: 14px; padding: 14px; }
-    .title { margin: 0 0 8px 0; font-size: 17px; color: var(--gold); }
+    .card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 12px;
+      max-width: 100%;
+    }
+    .head-row {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 8px;
+      margin-bottom: 6px;
+      flex-wrap: wrap;
+    }
+    .title { margin: 0; font-size: 16px; color: var(--gold); }
+    .toggle-btn {
+      background: #243746;
+      color: var(--gold);
+      border: 1px solid var(--gold);
+      border-radius: 8px;
+      padding: 5px 10px;
+      font-size: 12px;
+      font-family: inherit;
+      cursor: pointer;
+    }
     .muted { color: var(--muted); font-size: 12px; margin-bottom: 10px; }
-    .wrap { overflow-x: auto; }
+    .wrap {
+      overflow-x: auto;
+      -webkit-overflow-scrolling: touch;
+      max-height: 62dvh;
+    }
     table { width: 100%; border-collapse: collapse; font-size: 12px; }
-    th, td { border: 1px solid var(--border); padding: 7px; text-align: center; white-space: nowrap; }
-    th { background: #243746; }
-    .ok { color: var(--ok); background: rgba(94,194,139,0.2); }
+    th, td {
+      border: 1px solid var(--border);
+      padding: 7px 8px;
+      text-align: center;
+      white-space: nowrap;
+    }
+    th { background: #243746; position: sticky; top: 0; z-index: 1; }
+    th:first-child, td:first-child {
+      position: sticky;
+      right: 0;
+      z-index: 2;
+      background: #1b2836;
+      text-align: right;
+      max-width: 150px;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+    th:first-child { background: #243746; z-index: 3; }
+    .ok { color: var(--ok); background: rgba(94,194,139,0.2); font-weight: 700; }
     .miss { color: var(--warn); background: rgba(229,184,75,0.16); }
   </style>
 </head>
@@ -36,7 +118,10 @@
   </div>
 
   <div class="card">
-    <h1 class="title">ماتریس روزانه عادت‌ها</h1>
+    <div class="head-row">
+      <h1 class="title">ماتریس روزانه عادت‌ها</h1>
+      <button class="toggle-btn" id="toggleRange" type="button">نمایش همه روزها</button>
+    </div>
     <div class="muted" id="summary">در حال دریافت...</div>
     <div class="wrap">
       <table id="matrix">
@@ -48,24 +133,57 @@
 
   <script>
     const WEBAPP_URL = "https://script.google.com/macros/s/AKfycbwQmkoxubFSNAWYDutwDGwvw0LksTBS6YgNvR1IKXj0UkwgDJ0f3GpjD0gZBFmeJMp0/exec";
-    async function init() {
-      const res = await fetch(WEBAPP_URL);
-      const data = await res.json();
-      const habits = data.habits || {};
-      const matrix = Array.isArray(habits.matrix) ? habits.matrix : [];
-      document.getElementById("summary").textContent =
-        `عادت‌ها: ${habits.summary || "نیازمند دریافت اطلاعات"} | تعداد روزهای دارای لاگ: ${habits.daysCount ?? "—"}`;
+    let showAllDays = false;
+    let cachedMatrix = [];
 
-      if (!matrix.length || !Array.isArray(matrix[0].days)) return;
-      const count = matrix[0].days.length;
+    function renderMatrix() {
+      if (!cachedMatrix.length || !Array.isArray(cachedMatrix[0].days)) return;
+      const totalDays = cachedMatrix[0].days.length;
+      const startIdx = showAllDays ? 0 : Math.max(0, totalDays - 7);
+
+      const headers = [];
+      for (let i = startIdx; i < totalDays; i++) {
+        headers.push(`<th>${i + 1}</th>`);
+      }
       document.querySelector("#matrix thead").innerHTML =
-        `<tr><th>عادت</th>${Array.from({ length: count }, (_, i) => `<th>${i + 1}</th>`).join("")}</tr>`;
-      document.querySelector("#matrix tbody").innerHTML = matrix.map(r => `
-        <tr>
-          <td style="text-align:right;">${r.name}</td>
-          ${r.days.map(d => d === 1 ? `<td class="ok">✓</td>` : (d === 0 ? `<td class="miss">✕</td>` : `<td class="muted">—</td>`)).join("")}
-        </tr>
-      `).join("");
+        `<tr><th>عادت</th>${headers.join("")}</tr>`;
+
+      document.querySelector("#matrix tbody").innerHTML = cachedMatrix.map(r => {
+        const slice = r.days.slice(startIdx);
+        const cells = slice.map(d =>
+          d === 1 ? `<td class="ok">✓</td>` : (d === 0 ? `<td class="miss">✕</td>` : `<td class="muted">—</td>`)
+        ).join("");
+        return `<tr><td title="${r.name}">${r.name}</td>${cells}</tr>`;
+      }).join("");
+
+      document.getElementById("toggleRange").textContent =
+        showAllDays ? "فقط ۷ روز اخیر" : "نمایش همه روزها";
+    }
+
+    document.getElementById("toggleRange").addEventListener("click", () => {
+      showAllDays = !showAllDays;
+      renderMatrix();
+    });
+
+    async function init() {
+      try {
+        const res = await fetch(WEBAPP_URL);
+        const data = await res.json();
+        const habits = data.habits || {};
+        cachedMatrix = Array.isArray(habits.matrix) ? habits.matrix : [];
+
+        document.getElementById("summary").textContent =
+          `عادت‌ها: ${habits.summary || "نیازمند دریافت اطلاعات"} | تعداد روزهای دارای لاگ: ${habits.daysCount ?? "—"}`;
+
+        if (!cachedMatrix.length) {
+          document.querySelector("#matrix tbody").innerHTML =
+            `<tr><td colspan="2" class="muted">داده‌ای برای نمایش ثبت نشده است.</td></tr>`;
+          return;
+        }
+        renderMatrix();
+      } catch (e) {
+        document.getElementById("summary").textContent = "خطا در دریافت اطلاعات از Apps Script.";
+      }
     }
     init();
   </script>
