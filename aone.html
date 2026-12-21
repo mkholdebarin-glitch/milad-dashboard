@@ -1,61 +1,254 @@
-<div id="aoneDonutBox" style="display:flex;gap:20px;align-items:center;flex-wrap:wrap;">
-  <svg id="aoneDonut" width="220" height="220" viewBox="0 0 220 220"></svg>
-  <div id="aoneLegend" style="display:flex;flex-direction:column;gap:8px;font-size:13px;"></div>
-</div>
-
-<script>
-  function renderWeightedDonut(items) {
-    const svg = document.getElementById("aoneDonut");
-    const legend = document.getElementById("aoneLegend");
-    const cx = 110, cy = 110, r = 74, strokeW = 24;
-    const circ = 2 * Math.PI * r;
-    const totalWeight = items.reduce((s, x) => s + x.weight, 0) || 1;
-    const weightedTotalPct = Math.round(
-      items.reduce((s, x) => s + (x.progress * x.weight) / totalWeight, 0)
-    );
-
-    let offset = 0;
-    let paths = "";
-
-    items.forEach(item => {
-      const segLen = (item.weight / totalWeight) * circ;
-      const fillLen = segLen * Math.max(0, Math.min(1, item.progress / 100));
-
-      // پس‌زمینه کم‌رنگ برای نشان دادن سهم کلِ آن مرحله
-      paths += `<circle cx="${cx}" cy="${cy}" r="${r}" fill="none"
-        stroke="${item.color}" stroke-opacity="0.18" stroke-width="${strokeW}"
-        stroke-dasharray="${segLen} ${circ}" stroke-dashoffset="${-offset}"
-        transform="rotate(-90 ${cx} ${cy})" />`;
-
-      // کمانِ پرشده بر اساس درصد واقعیِ پیشرفت
-      if (fillLen > 0) {
-        paths += `<circle cx="${cx}" cy="${cy}" r="${r}" fill="none"
-          stroke="${item.color}" stroke-width="${strokeW}" stroke-linecap="round"
-          stroke-dasharray="${fillLen} ${circ}" stroke-dashoffset="${-offset}"
-          transform="rotate(-90 ${cx} ${cy})" />`;
+<!doctype html>
+<html lang="fa" dir="rtl">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>AONE | داشبورد پیشرفت</title>
+  <style>
+    :root {
+      --bg: #0b1016;
+      --surface: #121a24;
+      --border: rgba(203, 180, 112, 0.18);
+      --text: #eef3f8;
+      --muted: #8b9bb0;
+      --gold: #CBB470;
+      --emerald: #38b28c;
+      --ice: #5b9bd5;
+    }
+    * { box-sizing: border-box; }
+    html, body {
+      margin: 0;
+      padding: 0;
+      background: var(--bg);
+      color: var(--text);
+      font-family: Tahoma, Vazirmatn, sans-serif;
+      overflow: hidden;
+    }
+    .frame {
+      width: 100%;
+      max-width: 760px;
+      margin: 0 auto;
+      padding: 10px;
+    }
+    .card {
+      background: linear-gradient(160deg, #131c27 0%, #0e141c 100%);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      padding: 12px 14px;
+      box-shadow: 0 12px 32px rgba(0, 0, 0, 0.45);
+    }
+    .header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 8px;
+      gap: 8px;
+    }
+    .title {
+      margin: 0;
+      font-size: 13px;
+      font-weight: 700;
+      color: var(--gold);
+      letter-spacing: 0.2px;
+    }
+    .badge {
+      font-size: 10px;
+      color: var(--muted);
+      border: 1px solid rgba(255,255,255,0.08);
+      padding: 2px 8px;
+      border-radius: 999px;
+      white-space: nowrap;
+    }
+    .content {
+      display: grid;
+      grid-template-columns: 152px 1fr;
+      gap: 12px;
+      align-items: center;
+    }
+    .donut-wrap {
+      width: 152px;
+      height: 152px;
+      margin: 0 auto;
+    }
+    .legend {
+      display: flex;
+      flex-direction: column;
+      gap: 7px;
+      min-width: 0;
+    }
+    .item {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      padding: 7px 10px;
+      border-radius: 10px;
+      background: rgba(255, 255, 255, 0.025);
+      border: 1px solid rgba(255, 255, 255, 0.05);
+      font-size: 11.5px;
+    }
+    .item-left {
+      display: flex;
+      align-items: center;
+      gap: 7px;
+      min-width: 0;
+    }
+    .dot {
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      flex-shrink: 0;
+    }
+    .item-name {
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+    .item-meta {
+      white-space: nowrap;
+      font-weight: 700;
+      font-size: 11px;
+    }
+    .item-weight {
+      color: var(--muted);
+      font-weight: 400;
+      font-size: 10px;
+      margin-right: 3px;
+    }
+    @media (max-width: 520px) {
+      .frame { padding: 6px; }
+      .card { padding: 10px; border-radius: 14px; }
+      .content {
+        grid-template-columns: 116px 1fr;
+        gap: 8px;
       }
-
-      offset += segLen;
-    });
-
-    svg.innerHTML = `
-      ${paths}
-      <text x="${cx}" y="${cy - 4}" text-anchor="middle" fill="#e8eef5" font-size="24" font-weight="700">${weightedTotalPct}%</text>
-      <text x="${cx}" y="${cy + 18}" text-anchor="middle" fill="#9fb0c2" font-size="11">پیشرفت کل AONE</text>
-    `;
-
-    legend.innerHTML = items.map(item => `
-      <div style="display:flex;align-items:center;gap:8px;">
-        <span style="width:10px;height:10px;border-radius:50%;background:${item.color};display:inline-block;"></span>
-        <span>${item.title} — <strong>${item.progress}%</strong> <small style="color:#9fb0c2;">(سهم ${item.weight}%)</small></span>
+      .donut-wrap {
+        width: 116px;
+        height: 116px;
+      }
+      .item {
+        padding: 5px 7px;
+        font-size: 10.5px;
+      }
+    }
+  </style>
+</head>
+<body>
+  <div class="frame">
+    <div class="card">
+      <div class="header">
+        <h1 class="title">ساختار و پیشرفت AONE</h1>
+        <span class="badge" id="syncStatus">همگام با شیت</span>
       </div>
-    `).join("");
-  }
+      <div class="content">
+        <div class="donut-wrap">
+          <svg id="donut" viewBox="0 0 180 180" width="100%" height="100%"></svg>
+        </div>
+        <div class="legend" id="legend"></div>
+      </div>
+    </div>
+  </div>
 
-  // نمونه تست: زیرساخت ۵٪، بقیه ۰٪
-  renderWeightedDonut([
-    { title: "تکمیل زیرساخت AONE", weight: 40, progress: 5, color: "#CBB470" },
-    { title: "عقد اولین قرارداد مستقل و سودآور", weight: 30, progress: 0, color: "#5ec28b" },
-    { title: "تحویل موفق اولین پروژه", weight: 30, progress: 0, color: "#5aa9e6" }
-  ]);
-</script>
+  <script>
+    const WEBAPP_URL = "https://script.google.com/macros/s/AKfycbwQmkoxubFSNAWYDutwDGwvw0LksTBS6YgNvR1IKXj0UkwgDJ0f3GpjD0gZBFmeJMp0/exec";
+
+    const DEFAULT_ITEMS = [
+      { key: "infra", title: "تکمیل زیرساخت AONE", weight: 40, progress: 0, color: "#CBB470" },
+      { key: "contract", title: "عقد اولین قرارداد مستقل و سودآور", weight: 30, progress: 0, color: "#38b28c" },
+      { key: "delivery", title: "تحویل موفق اولین پروژه", weight: 30, progress: 0, color: "#5b9bd5" }
+    ];
+
+    function renderDonut(items) {
+      const svg = document.getElementById("donut");
+      const legend = document.getElementById("legend");
+      const cx = 90, cy = 90, r = 64, strokeW = 16;
+      const circ = 2 * Math.PI * r;
+      const totalWeight = items.reduce((sum, i) => sum + i.weight, 0) || 1;
+      const totalPct = Math.round(
+        items.reduce((sum, i) => sum + (i.progress * i.weight) / totalWeight, 0)
+      );
+
+      let offset = 0;
+      let arcs = `
+        <circle cx="${cx}" cy="${cy}" r="${r}" fill="none"
+          stroke="rgba(255,255,255,0.06)" stroke-width="${strokeW}" />
+      `;
+
+      items.forEach(item => {
+        const segLen = (item.weight / totalWeight) * circ;
+        const gap = 4;
+        const usableLen = Math.max(0, segLen - gap);
+        const fillLen = usableLen * Math.max(0, Math.min(1, item.progress / 100));
+
+        arcs += `
+          <circle cx="${cx}" cy="${cy}" r="${r}" fill="none"
+            stroke="${item.color}" stroke-opacity="0.2" stroke-width="${strokeW}"
+            stroke-dasharray="${usableLen} ${circ}" stroke-dashoffset="${-offset}"
+            transform="rotate(-90 ${cx} ${cy})" />
+        `;
+
+        if (fillLen > 0) {
+          arcs += `
+            <circle cx="${cx}" cy="${cy}" r="${r}" fill="none"
+              stroke="${item.color}" stroke-width="${strokeW}" stroke-linecap="round"
+              stroke-dasharray="${fillLen} ${circ}" stroke-dashoffset="${-offset}"
+              transform="rotate(-90 ${cx} ${cy})" />
+          `;
+        }
+
+        offset += segLen;
+      });
+
+      svg.innerHTML = `
+        ${arcs}
+        <text x="${cx}" y="${cy - 2}" text-anchor="middle" fill="#eef3f8" font-size="22" font-weight="700">${totalPct}%</text>
+        <text x="${cx}" y="${cy + 16}" text-anchor="middle" fill="#8b9bb0" font-size="10">کل AONE</text>
+      `;
+
+      legend.innerHTML = items.map(item => `
+        <div class="item">
+          <div class="item-left">
+            <span class="dot" style="background:${item.color}"></span>
+            <span class="item-name" title="${item.title}">${item.title}</span>
+          </div>
+          <span class="item-meta" style="color:${item.color}">
+            ${item.progress}%<span class="item-weight">(${item.weight}%)</span>
+          </span>
+        </div>
+      `).join("");
+    }
+
+    function extractProgressFromWebApp(data) {
+      const milestones = data?.aone?.milestones || data?.milestones || [];
+      if (!Array.isArray(milestones) || !milestones.length) return DEFAULT_ITEMS;
+
+      return DEFAULT_ITEMS.map(item => {
+        const match = milestones.find(m => {
+          const title = String(m.title || m.name || "");
+          if (item.key === "infra") return title.includes("زیرساخت");
+          if (item.key === "contract") return title.includes("قرارداد");
+          if (item.key === "delivery") return title.includes("تحویل");
+          return false;
+        });
+        const raw = match ? Number(match.progress ?? match.pct ?? 0) : 0;
+        return { ...item, progress: Number.isFinite(raw) ? raw : 0 };
+      });
+    }
+
+    async function loadData() {
+      renderDonut(DEFAULT_ITEMS);
+      try {
+        const res = await fetch(WEBAPP_URL, { cache: "no-store" });
+        const data = await res.json();
+        const items = extractProgressFromWebApp(data);
+        renderDonut(items);
+        document.getElementById("syncStatus").textContent = "به‌روز";
+      } catch {
+        document.getElementById("syncStatus").textContent = "آفلاین / ۰٪";
+      }
+    }
+
+    loadData();
+  </script>
+</body>
+</html>
