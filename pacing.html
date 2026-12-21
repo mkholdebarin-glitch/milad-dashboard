@@ -1,0 +1,194 @@
+<!doctype html>
+<html lang="fa" dir="rtl">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>مسیر کلی زندگی | AONE</title>
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+  <style>
+    :root {
+      --bg: #0f1720;
+      --card: #1b2836;
+      --border: #2c3e52;
+      --text: #e8eef5;
+      --muted: #9fb0c2;
+      --gold: #CBB470;
+      --ok: #5ec28b;
+      --goal: #64b5f6;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      padding: 14px;
+      font-family: Tahoma, Vazirmatn, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+    }
+    .topbar {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 8px;
+      margin-bottom: 12px;
+      padding-bottom: 10px;
+      border-bottom: 1px solid var(--border);
+    }
+    .nav { display: flex; gap: 6px; flex-wrap: wrap; }
+    .nav a {
+      color: var(--text);
+      text-decoration: none;
+      font-size: 12px;
+      padding: 6px 10px;
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      background: var(--card);
+    }
+    .nav a.active { border-color: var(--gold); color: var(--gold); }
+    .card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 14px;
+    }
+    .title { margin: 0 0 6px 0; font-size: 17px; color: var(--gold); }
+    .sub { color: var(--muted); font-size: 12px; margin-bottom: 12px; }
+    .chart-wrap { position: relative; height: 320px; width: 100%; }
+    .meta {
+      margin-top: 12px;
+      display: flex;
+      justify-content: space-between;
+      gap: 8px;
+      flex-wrap: wrap;
+      font-size: 12px;
+      color: var(--muted);
+    }
+  </style>
+</head>
+<body>
+  <div class="topbar">
+    <strong>مسیر کلی زندگی</strong>
+    <div class="nav">
+      <a href="index.html">خلاصه</a>
+      <a class="active" href="pacing.html">مسیر زندگی</a>
+      <a href="aone.html">AONE</a>
+      <a href="independent.html">مستقل</a>
+      <a href="habits.html">عادت‌ها</a>
+    </div>
+  </div>
+
+  <div class="card">
+    <h1 class="title">هدف در برابر واقعیت</h1>
+    <div class="sub" id="statusNote">در حال دریافت داده‌های زنده...</div>
+    <div class="chart-wrap"><canvas id="pacingChart"></canvas></div>
+    <div class="meta">
+      <span id="lastUpdate">آخرین بروزرسانی: —</span>
+      <span id="gapInfo">اختلاف فعلی: —</span>
+    </div>
+  </div>
+
+  <script>
+    const WEBAPP_URL = "https://script.google.com/macros/s/AKfycbwQmkoxubFSNAWYDutwDGwvw0LksTBS6YgNvR1IKXj0UkwgDJ0f3GpjD0gZBFmeJMp0/exec";
+
+    function cleanLabel(raw) {
+      const s = String(raw || "").trim();
+      const m = s.match(/(\d{4}\/\d{2}\/\d{2})/);
+      if (m) return m[1];
+      if (s.length > 16) return s.slice(0, 10);
+      return s || "—";
+    }
+
+    function toNum(v) {
+      const n = Number(v);
+      return Number.isFinite(n) ? n : 0;
+    }
+
+    async function init() {
+      try {
+        const res = await fetch(WEBAPP_URL);
+        const data = await res.json();
+
+        const pacing = data.pacing || data.lifePath || {};
+        const rawLabels = Array.isArray(pacing.labels) ? pacing.labels : [];
+        const rawGoal = Array.isArray(pacing.goal) ? pacing.goal : (pacing.planned || []);
+        const rawActual = Array.isArray(pacing.actual) ? pacing.actual : [];
+
+        const labels = rawLabels.map(cleanLabel);
+        const goal = rawGoal.map(toNum);
+        const actual = rawActual.map(toNum);
+
+        const lastUpdate = data.lastUpdate || data.lastUpdated || "نیازمند دریافت اطلاعات";
+        document.getElementById("lastUpdate").textContent = "آخرین بروزرسانی: " + lastUpdate;
+
+        if (!labels.length || !actual.length) {
+          document.getElementById("statusNote").textContent = "سری زمانی در خروجی doGet یافت نشد.";
+          return;
+        }
+
+        const lastGoal = goal.length ? goal[goal.length - 1] : 0;
+        const lastActual = actual[actual.length - 1];
+        const diff = Math.round((lastActual - lastGoal) * 10) / 10;
+
+        document.getElementById("gapInfo").textContent =
+          `واقعی: ${lastActual}% | هدف: ${lastGoal}% | اختلاف: ${diff >= 0 ? "+" : ""}${diff}%`;
+
+        const maxGoal = goal.length ? Math.max.apply(null, goal) : 0;
+        document.getElementById("statusNote").textContent =
+          maxGoal <= 0.5
+            ? "توجه: مقدار هدف در داده خام بسیار نزدیک به صفر است؛ خط هدف واقعی روی کف دیده می‌شود."
+            : "نمایش سری زمانی مسیر کلی زندگی.";
+
+        new Chart(document.getElementById("pacingChart"), {
+          type: "line",
+          data: {
+            labels,
+            datasets: [
+              {
+                label: "مسیر برنامه‌ریزی‌شده (هدف)",
+                data: goal,
+                borderColor: "#64b5f6",
+                borderDash: [6, 6],
+                borderWidth: 2,
+                pointRadius: 2,
+                tension: 0.2
+              },
+              {
+                label: "پیشرفت واقعی",
+                data: actual,
+                borderColor: "#5ec28b",
+                backgroundColor: "rgba(94,194,139,0.16)",
+                borderWidth: 2.5,
+                pointRadius: 3,
+                fill: true,
+                tension: 0.25
+              }
+            ]
+          },
+          options: {
+            responsive: true,
+            maintainAspectRatio: false,
+            interaction: { mode: "index", intersect: false },
+            scales: {
+              y: { beginAtZero: true, max: 100, ticks: { color: "#e8eef5" } },
+              x: {
+                ticks: {
+                  color: "#e8eef5",
+                  maxRotation: 0,
+                  autoSkip: true,
+                  maxTicksLimit: 6
+                }
+              }
+            },
+            plugins: {
+              legend: { labels: { color: "#e8eef5" } }
+            }
+          }
+        });
+      } catch (e) {
+        document.getElementById("statusNote").textContent = "خطا در دریافت اطلاعات از Apps Script.";
+        console.error(e);
+      }
+    }
+    init();
+  </script>
+</body>
+</html>
