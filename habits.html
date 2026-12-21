@@ -3,16 +3,16 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>گزارش عادت‌ها | نبض هفته و چرخه ۱۰هفته‌ای</title>
+  <title>گزارش عادت‌ها</title>
   <style>
     :root {
       --bg: #080b10;
-      --border: rgba(203, 180, 112, 0.18);
+      --border: rgba(203, 180, 112, 0.22);
       --text: #eef3f8;
       --muted: #8b9bb0;
       --gold: #CBB470;
       --emerald: #38b28c;
-      --empty: rgba(255, 255, 255, 0.045);
+      --empty: rgba(255, 255, 255, 0.05);
     }
     * { box-sizing: border-box; }
     html, body {
@@ -35,7 +35,6 @@
       border: 1px solid var(--border);
       border-radius: 16px;
       padding: 12px 14px;
-      box-shadow: 0 12px 32px rgba(0, 0, 0, 0.5);
       display: flex;
       flex-direction: column;
       gap: 8px;
@@ -52,72 +51,61 @@
       display: flex;
       align-items: center;
       gap: 8px;
-      min-width: 0;
     }
     .title {
       margin: 0;
       font-size: 13px;
       font-weight: 700;
       color: var(--gold);
-      white-space: nowrap;
     }
     .week-pill {
       font-size: 10px;
       color: #d9e4f0;
-      background: rgba(203, 180, 112, 0.12);
-      border: 1px solid rgba(203, 180, 112, 0.25);
+      background: rgba(203, 180, 112, 0.14);
+      border: 1px solid rgba(203, 180, 112, 0.28);
       padding: 2px 7px;
       border-radius: 999px;
-      white-space: nowrap;
     }
     .right-meta {
       display: flex;
       align-items: center;
       gap: 6px;
-      flex-shrink: 0;
     }
     .score {
       font-size: 11px;
       font-weight: 700;
       color: var(--emerald);
-      white-space: nowrap;
     }
     .badge {
       font-size: 9.5px;
       color: var(--muted);
-      background: rgba(255, 255, 255, 0.03);
-      border: 1px solid rgba(255, 255, 255, 0.08);
+      background: rgba(255, 255, 255, 0.04);
+      border: 1px solid rgba(255, 255, 255, 0.09);
       padding: 2px 7px;
       border-radius: 999px;
-      white-space: nowrap;
     }
-    .days-head {
+    .days-head, .habit-row {
       display: grid;
-      grid-template-columns: minmax(112px, 1.45fr) repeat(7, minmax(0, 1fr));
+      grid-template-columns: minmax(110px, 1.45fr) repeat(7, minmax(0, 1fr));
       gap: 4px;
       align-items: center;
+    }
+    .days-head {
       font-size: 9.5px;
       color: var(--muted);
       padding: 0 4px;
     }
-    .day-lbl {
-      text-align: center;
-      user-select: none;
-    }
+    .day-lbl { text-align: center; }
     .habits-list {
       display: flex;
       flex-direction: column;
       gap: 5px;
     }
     .habit-row {
-      display: grid;
-      grid-template-columns: minmax(112px, 1.45fr) repeat(7, minmax(0, 1fr));
-      gap: 4px;
-      align-items: center;
       padding: 5px 7px;
       border-radius: 10px;
-      background: rgba(255, 255, 255, 0.022);
-      border: 1px solid rgba(255, 255, 255, 0.05);
+      background: rgba(255, 255, 255, 0.025);
+      border: 1px solid rgba(255, 255, 255, 0.06);
     }
     .habit-info {
       display: flex;
@@ -125,8 +113,6 @@
       gap: 3px;
       min-width: 0;
       cursor: pointer;
-      direction: rtl;
-      text-align: right;
     }
     .habit-top {
       display: flex;
@@ -134,18 +120,12 @@
       justify-content: space-between;
       gap: 4px;
       font-size: 10.4px;
-      color: #e8eff7;
     }
     .habit-name-wrap {
       display: flex;
       align-items: center;
       gap: 4px;
       min-width: 0;
-    }
-    .habit-icon {
-      font-size: 10.5px;
-      line-height: 1;
-      flex-shrink: 0;
     }
     .habit-name {
       white-space: nowrap;
@@ -156,46 +136,36 @@
       font-size: 9px;
       font-weight: 700;
       color: var(--muted);
-      flex-shrink: 0;
       direction: ltr;
     }
     .habit-bar {
       width: 100%;
       height: 3px;
       border-radius: 999px;
-      background: rgba(255, 255, 255, 0.07);
+      background: rgba(255, 255, 255, 0.08);
       overflow: hidden;
     }
     .habit-bar-fill {
       height: 100%;
       border-radius: 999px;
-      transition: width 0.2s ease;
     }
     .cell {
       height: 22px;
       width: 100%;
       border-radius: 6px;
       background: var(--empty);
-      border: 1px solid rgba(255, 255, 255, 0.06);
+      border: 1px solid rgba(255, 255, 255, 0.08);
       display: flex;
       align-items: center;
       justify-content: center;
       cursor: pointer;
-      transition: border-color 0.12s ease, transform 0.12s ease;
       padding: 0;
       color: #080b10;
       font-size: 10.5px;
       font-weight: 700;
-      line-height: 1;
-    }
-    .cell:active { transform: scale(0.95); }
-    .cell.done {
-      background: var(--cell-color, var(--emerald));
-      border-color: transparent;
-      box-shadow: 0 0 8px color-mix(in srgb, var(--cell-color, var(--emerald)) 38%, transparent);
     }
     .cell.selected {
-      outline: 1.5px solid rgba(255, 255, 255, 0.72);
+      outline: 1.5px solid rgba(255, 255, 255, 0.75);
       outline-offset: 1px;
     }
     .cycle-box {
@@ -203,17 +173,260 @@
       flex-direction: column;
       gap: 4px;
       padding-top: 4px;
-      border-top: 1px solid rgba(255, 255, 255, 0.06);
+      border-top: 1px solid rgba(255, 255, 255, 0.07);
     }
     .cycle-top {
       display: flex;
       justify-content: space-between;
-      align-items: center;
       font-size: 9.5px;
       color: var(--muted);
-      gap: 6px;
-      flex-wrap: wrap;
     }
     .cycle-bars {
       display: grid;
       grid-template-columns: repeat(10, minmax(0, 1fr));
+      gap: 3px;
+    }
+    .week-seg {
+      height: 11px;
+      border-radius: 4px;
+      background: rgba(255, 255, 255, 0.06);
+      border: 1px solid rgba(255, 255, 255, 0.08);
+      overflow: hidden;
+      cursor: pointer;
+    }
+    .week-seg.current { border-color: rgba(203, 180, 112, 0.85); }
+    .week-fill {
+      height: 100%;
+      width: 0%;
+      background: linear-gradient(90deg, rgba(203, 180, 112, 0.7), var(--emerald));
+    }
+    .status-line {
+      font-size: 9.5px;
+      color: #b7c6d6;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      min-height: 14px;
+    }
+    @media (max-width: 560px) {
+      .frame { padding: 4px; }
+      .card { padding: 8px; border-radius: 12px; gap: 6px; }
+      .days-head, .habit-row {
+        grid-template-columns: minmax(84px, 1.35fr) repeat(7, minmax(0, 1fr));
+        gap: 2.5px;
+        padding: 4px 5px;
+      }
+      .habit-top { font-size: 9.2px; }
+      .cell { height: 19px; border-radius: 4px; font-size: 9.5px; }
+      .week-seg { height: 9px; }
+    }
+  </style>
+</head>
+<body>
+  <div class="frame">
+    <div class="card">
+      <div class="header">
+        <div class="title-wrap">
+          <h1 class="title">عادت‌های شخصی</h1>
+          <span class="week-pill" id="weekLabel">هفته ۱</span>
+        </div>
+        <div class="right-meta">
+          <span class="score" id="weekScore">0%</span>
+          <span class="badge" id="syncStatus">آماده</span>
+        </div>
+      </div>
+
+      <div class="days-head">
+        <span>عادت و پیشرفت هفته</span>
+        <span class="day-lbl">ش</span>
+        <span class="day-lbl">ی</span>
+        <span class="day-lbl">د</span>
+        <span class="day-lbl">س</span>
+        <span class="day-lbl">چ</span>
+        <span class="day-lbl">پ</span>
+        <span class="day-lbl">ج</span>
+      </div>
+
+      <div class="habits-list" id="habitsList"></div>
+
+      <div class="cycle-box">
+        <div class="cycle-top">
+          <span>چرخه ۱۰هفته‌ای (از ۱۴۰۵/۱۰/۰۱)</span>
+          <span id="cycleSummary">۰/۱۰ هفته دارای ثبت</span>
+        </div>
+        <div class="cycle-bars" id="cycleBars"></div>
+        <div class="status-line" id="statusLine">گزارش خودکار از شیت — برای جزئیات روی خانه یا هفته بزنید.</div>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    const WEBAPP_URL = "https://script.google.com/macros/s/AKfycbwQmkoxubFSNAWYDutwDGwvw0LksTBS6YgNvR1IKXj0UkwgDJ0f3GpjD0gZBFmeJMp0/exec";
+    const DAY_NAMES = ["شنبه", "یک‌شنبه", "دوشنبه", "سه‌شنبه", "چهارشنبه", "پنج‌شنبه", "جمعه"];
+
+    const DEFAULT_HABITS = [
+      { id: "gratitude", icon: "🙏", title: "شکرگزاری",  color: "#CBB470", days: [false,false,false,false,false,false,false] },
+      { id: "fitness",   icon: "🏋️", title: "ورزش",      color: "#38b28c", days: [false,false,false,false,false,false,false] },
+      { id: "diet",      icon: "🥗", title: "رژیم",      color: "#2ec4b6", days: [false,false,false,false,false,false,false] },
+      { id: "no_smoke",  icon: "🚭", title: "بدون سیگار", color: "#d97757", days: [false,false,false,false,false,false,false] },
+      { id: "reading",   icon: "📖", title: "مطالعه",    color: "#5b9bd5", days: [false,false,false,false,false,false,false] }
+    ];
+
+    let state = {
+      weekIndex: 0,
+      weekLabel: "هفته ۱",
+      habits: DEFAULT_HABITS.map(h => ({ ...h, days: h.days.slice() })),
+      cycleWeeks: Array.from({ length: 10 }, (_, i) => ({ week: i + 1, pct: 0 })),
+      selected: null
+    };
+
+    function calcWeekPct(habits) {
+      const total = habits.length * 7;
+      if (!total) return 0;
+      const done = habits.reduce((sum, h) => sum + h.days.filter(Boolean).length, 0);
+      return Math.round((done / total) * 100);
+    }
+
+    function render() {
+      const listEl = document.getElementById("habitsList");
+      const cycleEl = document.getElementById("cycleBars");
+      const weekPct = calcWeekPct(state.habits);
+
+      document.getElementById("weekLabel").textContent = state.weekLabel;
+      document.getElementById("weekScore").textContent = `${weekPct}%`;
+
+      listEl.innerHTML = state.habits.map((h, hIdx) => {
+        const doneCount = h.days.filter(Boolean).length;
+        const barPct = Math.round((doneCount / 7) * 100);
+
+        const cells = h.days.map((done, dIdx) => {
+          const isSel = state.selected && state.selected.hIdx === hIdx && state.selected.dIdx === dIdx;
+          const style = done
+            ? `background:${h.color};border-color:transparent;`
+            : "";
+          return `
+            <button type="button"
+              class="cell ${isSel ? "selected" : ""}"
+              style="${style}"
+              data-h="${hIdx}" data-d="${dIdx}"
+              aria-label="${h.title} - ${DAY_NAMES[dIdx]}">
+              ${done ? "✓" : ""}
+            </button>
+          `;
+        }).join("");
+
+        return `
+          <div class="habit-row">
+            <div class="habit-info" data-h="${hIdx}" title="${h.title}">
+              <div class="habit-top">
+                <span class="habit-name-wrap">
+                  <span>${h.icon || "•"}</span>
+                  <span class="habit-name">${h.title}</span>
+                </span>
+                <span class="habit-count" style="color:${doneCount ? h.color : "#8b9bb0"}">${doneCount}/7</span>
+              </div>
+              <div class="habit-bar">
+                <div class="habit-bar-fill" style="width:${barPct}%;background:${h.color}"></div>
+              </div>
+            </div>
+            ${cells}
+          </div>
+        `;
+      }).join("");
+
+      const activeWeeks = state.cycleWeeks.filter(w => Number(w.pct) > 0).length;
+      document.getElementById("cycleSummary").textContent = `${activeWeeks}/۱۰ هفته دارای ثبت`;
+
+      cycleEl.innerHTML = state.cycleWeeks.map((w, idx) => {
+        const pct = Math.max(0, Math.min(100, Number(w.pct) || 0));
+        const isCurrent = idx === state.weekIndex;
+        return `
+          <div class="week-seg ${isCurrent ? "current" : ""}" data-w="${idx}" title="هفته ${idx + 1}: ${pct}%">
+            <div class="week-fill" style="width:${pct}%"></div>
+          </div>
+        `;
+      }).join("");
+
+      listEl.querySelectorAll(".cell").forEach(btn => {
+        btn.addEventListener("click", () => {
+          const hIdx = Number(btn.dataset.h);
+          const dIdx = Number(btn.dataset.d);
+          const habit = state.habits[hIdx];
+          state.selected = { hIdx, dIdx };
+          document.getElementById("statusLine").textContent =
+            `${habit.icon} ${habit.title} · ${DAY_NAMES[dIdx]}: ${habit.days[dIdx] ? "ثبت‌شده" : "ثبت‌نشده"}`;
+          render();
+        });
+      });
+
+      listEl.querySelectorAll(".habit-info").forEach(el => {
+        el.addEventListener("click", () => {
+          const hIdx = Number(el.dataset.h);
+          const habit = state.habits[hIdx];
+          const doneCount = habit.days.filter(Boolean).length;
+          document.getElementById("statusLine").textContent =
+            `${habit.icon} ${habit.title}: ${doneCount} از ۷ روز (${Math.round((doneCount / 7) * 100)}%)`;
+        });
+      });
+
+      cycleEl.querySelectorAll(".week-seg").forEach(seg => {
+        seg.addEventListener("click", () => {
+          const wIdx = Number(seg.dataset.w);
+          const w = state.cycleWeeks[wIdx] || { pct: 0 };
+          document.getElementById("statusLine").textContent =
+            `هفته ${wIdx + 1} از چرخه ۱۰هفته‌ای: ${Math.round(Number(w.pct) || 0)}%`;
+        });
+      });
+    }
+
+    function normalizeFromWebApp(data) {
+      const hBlock = (data && data.habits) || {};
+      const currentIdx = Math.max(0, Math.min(9, Number(hBlock.currentWeekIndex ?? hBlock.weekIndex ?? 0) || 0));
+      const weekLabel = hBlock.weekLabel || `هفته ${currentIdx + 1}`;
+
+      let habits = state.habits;
+      if (Array.isArray(hBlock.items) && hBlock.items.length) {
+        habits = hBlock.items.slice(0, 6).map((item, i) => {
+          const fallback = DEFAULT_HABITS[i] || { id: `h_${i}`, icon: "•", title: `عادت ${i + 1}`, color: "#CBB470" };
+          const rawDays = Array.isArray(item.days) ? item.days : [];
+          return {
+            id: item.id || fallback.id,
+            icon: item.icon || fallback.icon,
+            title: item.title || item.name || fallback.title,
+            color: item.color || fallback.color,
+            days: Array.from({ length: 7 }, (_, d) => Boolean(rawDays[d]))
+          };
+        });
+      }
+
+      let cycleWeeks = state.cycleWeeks.map((w, i) =>
+        i === currentIdx ? { ...w, pct: calcWeekPct(habits) } : w
+      );
+      if (Array.isArray(hBlock.weeks) && hBlock.weeks.length) {
+        cycleWeeks = Array.from({ length: 10 }, (_, i) => {
+          const w = hBlock.weeks[i];
+          const pct = w ? Number(w.pct ?? w.progress ?? 0) : 0;
+          return { week: i + 1, pct: Number.isFinite(pct) ? pct : 0 };
+        });
+      }
+
+      state = { ...state, weekIndex: currentIdx, weekLabel, habits, cycleWeeks };
+    }
+
+    async function loadData() {
+      render();
+      try {
+        const res = await fetch(WEBAPP_URL, { cache: "no-store" });
+        const data = await res.json();
+        normalizeFromWebApp(data);
+        render();
+        document.getElementById("syncStatus").textContent = "به‌روز";
+      } catch {
+        document.getElementById("syncStatus").textContent = "ثابت / آفلاین";
+      }
+    }
+
+    loadData();
+  </script>
+</body>
+</html>
