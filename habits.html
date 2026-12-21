@@ -1,0 +1,73 @@
+<!doctype html>
+<html lang="fa" dir="rtl">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>عادت‌ها و سلامت | داشبورد پیشرفت</title>
+  <style>
+    :root { --bg: #0f1720; --card: #1b2836; --border: #2c3e52; --text: #e8eef5; --muted: #9fb0c2; --gold: #CBB470; --ok: #5ec28b; --warn: #e5b84b; }
+    * { box-sizing: border-box; }
+    body { margin: 0; padding: 14px; font-family: Tahoma, Vazirmatn, sans-serif; background: var(--bg); color: var(--text); }
+    .topbar { display: flex; justify-content: space-between; align-items: center; gap: 8px; margin-bottom: 12px; padding-bottom: 10px; border-bottom: 1px solid var(--border); }
+    .nav { display: flex; gap: 6px; flex-wrap: wrap; }
+    .nav a { color: var(--text); text-decoration: none; font-size: 12px; padding: 6px 10px; border: 1px solid var(--border); border-radius: 8px; background: var(--card); }
+    .nav a.active { border-color: var(--gold); color: var(--gold); }
+    .card { background: var(--card); border: 1px solid var(--border); border-radius: 14px; padding: 14px; }
+    .title { margin: 0 0 8px 0; font-size: 17px; color: var(--gold); }
+    .muted { color: var(--muted); font-size: 12px; margin-bottom: 10px; }
+    .wrap { overflow-x: auto; }
+    table { width: 100%; border-collapse: collapse; font-size: 12px; }
+    th, td { border: 1px solid var(--border); padding: 7px; text-align: center; white-space: nowrap; }
+    th { background: #243746; }
+    .ok { color: var(--ok); background: rgba(94,194,139,0.2); }
+    .miss { color: var(--warn); background: rgba(229,184,75,0.16); }
+  </style>
+</head>
+<body>
+  <div class="topbar">
+    <strong>عادت‌ها و سلامت</strong>
+    <div class="nav">
+      <a href="index.html">خلاصه</a>
+      <a href="pacing.html">مسیر زندگی</a>
+      <a href="aone.html">AONE</a>
+      <a href="independent.html">مستقل</a>
+      <a class="active" href="habits.html">عادت‌ها</a>
+    </div>
+  </div>
+
+  <div class="card">
+    <h1 class="title">ماتریس روزانه عادت‌ها</h1>
+    <div class="muted" id="summary">در حال دریافت...</div>
+    <div class="wrap">
+      <table id="matrix">
+        <thead><tr><th>عادت</th><th>وضعیت</th></tr></thead>
+        <tbody><tr><td colspan="2" class="muted">در حال دریافت...</td></tr></tbody>
+      </table>
+    </div>
+  </div>
+
+  <script>
+    const WEBAPP_URL = "https://script.google.com/macros/s/AKfycbwQmkoxubFSNAWYDutwDGwvw0LksTBS6YgNvR1IKXj0UkwgDJ0f3GpjD0gZBFmeJMp0/exec";
+    async function init() {
+      const res = await fetch(WEBAPP_URL);
+      const data = await res.json();
+      const habits = data.habits || {};
+      const matrix = Array.isArray(habits.matrix) ? habits.matrix : [];
+      document.getElementById("summary").textContent =
+        `عادت‌ها: ${habits.summary || "نیازمند دریافت اطلاعات"} | تعداد روزهای دارای لاگ: ${habits.daysCount ?? "—"}`;
+
+      if (!matrix.length || !Array.isArray(matrix[0].days)) return;
+      const count = matrix[0].days.length;
+      document.querySelector("#matrix thead").innerHTML =
+        `<tr><th>عادت</th>${Array.from({ length: count }, (_, i) => `<th>${i + 1}</th>`).join("")}</tr>`;
+      document.querySelector("#matrix tbody").innerHTML = matrix.map(r => `
+        <tr>
+          <td style="text-align:right;">${r.name}</td>
+          ${r.days.map(d => d === 1 ? `<td class="ok">✓</td>` : (d === 0 ? `<td class="miss">✕</td>` : `<td class="muted">—</td>`)).join("")}
+        </tr>
+      `).join("");
+    }
+    init();
+  </script>
+</body>
+</html>
