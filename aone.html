@@ -150,12 +150,13 @@
   </div>
 
   <script>
-    const WEBAPP_URL = "https://script.google.com/macros/s/AKfycbwQmkoxubFSNAWYDutwDGwvw0LksTBS6YgNvR1IKXj0UkwgDJ0f3GpjD0gZBFmeJMp0/exec";
+    const DEFAULT_WEBAPP_URL = "https://script.google.com/macros/s/AKfycbwQmkoxubFSNAWYDutwDGwvw0LksTBS6YgNvR1IKXj0UkwgDJ0f3GpjD0gZBFmeJMp0/exec";
+    const WEBAPP_URL = new URLSearchParams(window.location.search).get("api") || DEFAULT_WEBAPP_URL;
 
     const DEFAULT_ITEMS = [
-      { key: "infra", title: "تکمیل زیرساخت AONE", weight: 40, progress: 0, color: "#CBB470" },
-      { key: "contract", title: "عقد اولین قرارداد مستقل و سودآور", weight: 30, progress: 0, color: "#38b28c" },
-      { key: "delivery", title: "تحویل موفق اولین پروژه", weight: 30, progress: 0, color: "#5b9bd5" }
+      { id: "MS-AONE-01", key: "infra", title: "تکمیل زیرساخت AONE", weight: 40, progress: 0, color: "#CBB470" },
+      { id: "MS-AONE-02", key: "contract", title: "عقد اولین قرارداد مستقل و سودآور", weight: 30, progress: 0, color: "#38b28c" },
+      { id: "MS-AONE-03", key: "delivery", title: "تحویل موفق اولین پروژه", weight: 30, progress: 0, color: "#5b9bd5" }
     ];
 
     function renderDonut(items) {
@@ -219,11 +220,18 @@
     }
 
     function extractProgressFromWebApp(data) {
-      const milestones = data?.aone?.milestones || data?.milestones || [];
+      const aoneProjects = Array.isArray(data?.projects)
+        ? data.projects.filter(p => p && p.group === "aone")
+        : [];
+      const milestones = aoneProjects.length
+        ? aoneProjects
+        : (data?.aone?.milestones || data?.milestones || []);
+
       if (!Array.isArray(milestones) || !milestones.length) return DEFAULT_ITEMS;
 
       return DEFAULT_ITEMS.map(item => {
         const match = milestones.find(m => {
+          if (item.id && String(m.id || "").trim() === item.id) return true;
           const title = String(m.title || m.name || "");
           if (item.key === "infra") return title.includes("زیرساخت");
           if (item.key === "contract") return title.includes("قرارداد");
@@ -231,7 +239,14 @@
           return false;
         });
         const raw = match ? Number(match.progress ?? match.pct ?? 0) : 0;
-        return { ...item, progress: Number.isFinite(raw) ? raw : 0 };
+        const rawWeight = match && Number(match.weight) > 0
+          ? (Number(match.weight) <= 1 ? Number(match.weight) * 100 : Number(match.weight))
+          : item.weight;
+        return {
+          ...item,
+          weight: Math.round(rawWeight),
+          progress: Number.isFinite(raw) ? raw : 0
+        };
       });
     }
 
