@@ -307,7 +307,8 @@
   </div>
 
   <script>
-    const WEBAPP_URL = "https://script.google.com/macros/s/AKfycbwQmkoxubFSNAWYDutwDGwvw0LksTBS6YgNvR1IKXj0UkwgDJ0f3GpjD0gZBFmeJMp0/exec";
+    const DEFAULT_WEBAPP_URL = "https://script.google.com/macros/s/AKfycbwQmkoxubFSNAWYDutwDGwvw0LksTBS6YgNvR1IKXj0UkwgDJ0f3GpjD0gZBFmeJMp0/exec";
+    const WEBAPP_URL = new URLSearchParams(window.location.search).get("api") || DEFAULT_WEBAPP_URL;
 
     const DEFAULT_DATA = {
       overall: 26,
@@ -357,7 +358,6 @@
         pill.classList.add("on-track");
       }
 
-      // ساخت نقاط مسیر واقعی از چپ (شروع) به راست (قله)
       const startX = 118;
       const peakX = 560;
       const pts = (Array.isArray(d.series) && d.series.length >= 2)
@@ -383,7 +383,6 @@
       marker.setAttribute("transform", `translate(${last.x.toFixed(1)}, ${last.y.toFixed(1)})`);
       document.getElementById("nowTagText").textContent = `اینجا · ${Math.round(overall)}%`;
 
-      // رندر ۳ پایه وزن‌دهی
       const pillarsGrid = document.getElementById("pillarsGrid");
       pillarsGrid.innerHTML = d.pillars.map(p => {
         const val = clampPct(p.value);
@@ -409,26 +408,42 @@
       const life = raw.life || raw.overall || raw;
       const kpis = raw.kpis || raw.summary || {};
 
-      const overall = life.overallPct ?? life.totalPct ?? kpis.overall ?? DEFAULT_DATA.overall;
+      const overall = life.overallPct ?? life.totalPct ?? kpis.total ?? kpis.overall ?? DEFAULT_DATA.overall;
       const indVal = life.independentPct ?? raw.independent?.progressPct ?? kpis.independent ?? 52;
       const aoneVal = life.aonePct ?? raw.aone?.progressPct ?? kpis.aone ?? 0;
       const persVal = life.personalPct ?? raw.personal?.progressPct ?? kpis.personal ?? 0;
 
-      const chartRows = Array.isArray(raw.chartData) ? raw.chartData
-        : Array.isArray(life.series) ? life.series
-        : DEFAULT_DATA.series;
+      let series = DEFAULT_DATA.series;
+      if (raw.lifePath && Array.isArray(raw.lifePath.labels) && raw.lifePath.labels.length >= 2) {
+        const labels = raw.lifePath.labels;
+        const actuals = Array.isArray(raw.lifePath.actual) ? raw.lifePath.actual : [];
+        const planneds = Array.isArray(raw.lifePath.planned) ? raw.lifePath.planned : [];
+        series = labels.slice(-30).map((lbl, i) => ({
+          date: lbl || `روز ${i + 1}`,
+          actual: actuals[i] ?? overall,
+          planned: planneds[i] ?? 0
+        }));
+      } else if (Array.isArray(raw.chartData) && raw.chartData.length) {
+        series = raw.chartData.slice(-30).map((r, i) => ({
+          date: r.date || r.label || `روز ${i + 1}`,
+          actual: r.actual ?? r.actualPct ?? r.progress ?? 0,
+          planned: r.planned ?? r.plannedPct ?? 0
+        }));
+      } else if (Array.isArray(life.series) && life.series.length) {
+        series = life.series.slice(-30).map((r, i) => ({
+          date: r.date || r.label || `روز ${i + 1}`,
+          actual: r.actual ?? r.actualPct ?? r.progress ?? 0,
+          planned: r.planned ?? r.plannedPct ?? 0
+        }));
+      }
 
-      const series = chartRows.slice(-30).map((r, i) => ({
-        date: r.date || r.label || `روز ${i + 1}`,
-        actual: r.actual ?? r.actualPct ?? r.progress ?? 0,
-        planned: r.planned ?? r.plannedPct ?? 0
-      }));
+      const updatedAt = raw.lastUpdate || raw.lastUpdated || life.updatedAt || raw.updatedAt || DEFAULT_DATA.updatedAt;
 
       return {
         overall,
         planned: life.plannedPct ?? kpis.planned ?? 0,
         delta: life.deltaPct ?? kpis.delta ?? (Number(overall) - Number(series[series.length - 1]?.planned ?? 0)),
-        updatedAt: life.updatedAt || raw.updatedAt || DEFAULT_DATA.updatedAt,
+        updatedAt,
         series,
         pillars: [
           { key: "independent", title: "پروژه‌های مستقل", weight: 50, value: indVal, color: "#38b28c" },
