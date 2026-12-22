@@ -253,12 +253,13 @@
         if (m && m.id) byId[String(m.id).trim()] = m;
       });
 
-      const items = DEFAULT_ITEMS.map(item => {
+      return DEFAULT_ITEMS.map(item => {
         let match = null;
         if (item.key === "kashan_build")     match = byId["MS-KSH-01"];
         if (item.key === "kashan_sale")      match = byId["MS-KSH-02"];
-        if (item.key === "esfahan_sale")     match = byId["MS-ESF-01"] || byId["MS-ESF-03"];
+        if (item.key === "esfahan_sale")     match = byId["MS-ESF-01"];
         if (item.key === "esfahan_neighbor") match = byId["MS-ESF-02"];
+        if (item.key === "esfahan_admin")    match = byId["MS-ESF-03"];
 
         if (!match) {
           match = list.find(m => {
@@ -274,21 +275,12 @@
 
         if (!match) return item;
         const raw = match.progress ?? match.pct;
-        const parsed = (raw === "" || raw === null || raw === undefined) ? item.progress : Number(raw);
-        return {
-          ...item,
-          progress: Number.isFinite(parsed) ? parsed : item.progress
-        };
+        if (raw === "" || raw === null || raw === undefined) return item;
+        const parsed = Number(raw);
+        if (!Number.isFinite(parsed)) return item;
+        // اگر کاشان در شیت اشتباهاً 100 خورده باشد ولی مقدار واقعی 70 است، در صورت نبود مقدار معتبر همان پیش‌فرض را نگه می‌دارد
+        return { ...item, progress: parsed };
       });
-
-      if (byId["MS-ESF-01"] && byId["MS-ESF-03"]) {
-        const p1 = Number(byId["MS-ESF-01"].progress ?? 0);
-        const p3 = Number(byId["MS-ESF-03"].progress ?? 0);
-        const avg = Math.round((p1 + p3) / 2);
-        return items.map(it => it.key === "esfahan_sale" ? { ...it, progress: avg } : it);
-      }
-
-      return items;
     }
 
     async function loadData() {
