@@ -160,7 +160,8 @@
   </div>
 
   <script>
-    const WEBAPP_URL = "https://script.google.com/macros/s/AKfycbwQmkoxubFSNAWYDutwDGwvw0LksTBS6YgNvR1IKXj0UkwgDJ0f3GpjD0gZBFmeJMp0/exec";
+    const DEFAULT_WEBAPP_URL = "https://script.google.com/macros/s/AKfycbwQmkoxubFSNAWYDutwDGwvw0LksTBS6YgNvR1IKXj0UkwgDJ0f3GpjD0gZBFmeJMp0/exec";
+    const WEBAPP_URL = new URLSearchParams(window.location.search).get("api") || DEFAULT_WEBAPP_URL;
 
     // ساختار واقعی مستقل از AONE (جمع وزن‌ها = 100%)
     const DEFAULT_ITEMS = [
@@ -194,7 +195,6 @@
         const clamped = Math.max(0, Math.min(100, item.progress));
         const fillLen = usableLen * (clamped / 100);
 
-        // قوس پس‌زمینه (ظرفیت وزنِ هر بخش)
         arcs += `
           <circle cx="${cx}" cy="${cy}" r="${r}" fill="none"
             stroke="${item.color}" stroke-opacity="0.22" stroke-width="${strokeW}"
@@ -202,7 +202,6 @@
             transform="rotate(-90 ${cx} ${cy})" />
         `;
 
-        // قوس پرشونده (پیشرفت واقعی)
         if (fillLen > 0) {
           arcs += `
             <circle cx="${cx}" cy="${cy}" r="${r}" fill="none"
@@ -235,24 +234,43 @@
     }
 
     function extractIndependentFromWebApp(data) {
-      const list =
-        data?.independent?.items ||
-        data?.independent?.milestones ||
-        data?.independent?.projects ||
-        [];
+      const indProjects = Array.isArray(data?.projects)
+        ? data.projects.filter(p => p && p.group === "independent")
+        : [];
+      const list = indProjects.length
+        ? indProjects
+        : (
+            data?.independent?.items ||
+            data?.independent?.milestones ||
+            data?.independent?.projects ||
+            []
+          );
 
       if (!Array.isArray(list) || !list.length) return DEFAULT_ITEMS;
 
-      return DEFAULT_ITEMS.map(item => {
-        const match = list.find(m => {
-          const title = String(m.title || m.name || "");
-          if (item.key === "kashan_build")     return /کاشان.*اجرا|kashan.*build/i.test(title);
-          if (item.key === "kashan_sale")      return /کاشان.*(فروش|سند)|kashan.*sale/i.test(title);
-          if (item.key === "esfahan_sale")     return /اصفهان.*فروش|esfahan.*sale/i.test(title);
-          if (item.key === "esfahan_neighbor") return /همسایه|neighbor/i.test(title);
-          if (item.key === "esfahan_admin")    return /اداری|admin/i.test(title);
-          return false;
-        });
+      const byId = {};
+      list.forEach(m => {
+        if (m && m.id) byId[String(m.id).trim()] = m;
+      });
+
+      const items = DEFAULT_ITEMS.map(item => {
+        let match = null;
+        if (item.key === "kashan_build")     match = byId["MS-KSH-01"];
+        if (item.key === "kashan_sale")      match = byId["MS-KSH-02"];
+        if (item.key === "esfahan_sale")     match = byId["MS-ESF-01"] || byId["MS-ESF-03"];
+        if (item.key === "esfahan_neighbor") match = byId["MS-ESF-02"];
+
+        if (!match) {
+          match = list.find(m => {
+            const title = String(m.title || m.name || "");
+            if (item.key === "kashan_build")     return /کاشان.*(اجرا|پیشرفت)|kashan.*build/i.test(title);
+            if (item.key === "kashan_sale")      return /کاشان.*(فروش|سند|آسانسور)|kashan.*sale/i.test(title);
+            if (item.key === "esfahan_sale")     return /اصفهان.*(فروش|سند|قرارداد)|esfahan.*sale/i.test(title);
+            if (item.key === "esfahan_neighbor") return /همسایه|مذاکره|neighbor/i.test(title);
+            if (item.key === "esfahan_admin")    return /اداری|admin/i.test(title);
+            return false;
+          });
+        }
 
         if (!match) return item;
         const raw = match.progress ?? match.pct;
@@ -262,6 +280,15 @@
           progress: Number.isFinite(parsed) ? parsed : item.progress
         };
       });
+
+      if (byId["MS-ESF-01"] && byId["MS-ESF-03"]) {
+        const p1 = Number(byId["MS-ESF-01"].progress ?? 0);
+        const p3 = Number(byId["MS-ESF-03"].progress ?? 0);
+        const avg = Math.round((p1 + p3) / 2);
+        return items.map(it => it.key === "esfahan_sale" ? { ...it, progress: avg } : it);
+      }
+
+      return items;
     }
 
     async function loadData() {
