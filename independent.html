@@ -172,15 +172,25 @@
       { key: "esfahan_admin",    title: "اصفهان — کارهای اداری",     weight: 3,  progress: 0,  color: "#9b72cf" }
     ];
 
-    function renderDonut(items) {
+    function normalizePct(val) {
+      if (val === "" || val === null || val === undefined) return null;
+      const num = Number(String(val).replace("%", "").trim());
+      if (!Number.isFinite(num)) return null;
+      return num <= 1 && num > 0 ? num * 100 : num;
+    }
+
+    function renderDonut(items, overrideTotalPct = null) {
       const svg = document.getElementById("donut");
       const legend = document.getElementById("legend");
       const cx = 90, cy = 90, r = 64, strokeW = 16;
       const circ = 2 * Math.PI * r;
       const totalWeight = items.reduce((sum, i) => sum + i.weight, 0) || 1;
-      const totalPct = Math.round(
+      const computedPct = Math.round(
         items.reduce((sum, i) => sum + (i.progress * i.weight) / totalWeight, 0)
       );
+      const totalPct = Number.isFinite(Number(overrideTotalPct))
+        ? Math.round(Number(overrideTotalPct))
+        : computedPct;
 
       let offset = 0;
       let arcs = `
@@ -246,41 +256,35 @@
             []
           );
 
-      if (!Array.isArray(list) || !list.length) return DEFAULT_ITEMS;
-
       const byId = {};
       list.forEach(m => {
         if (m && m.id) byId[String(m.id).trim()] = m;
       });
 
-      return DEFAULT_ITEMS.map(item => {
-        let match = null;
-        if (item.key === "kashan_build")     match = byId["MS-KSH-01"];
-        if (item.key === "kashan_sale")      match = byId["MS-KSH-02"];
-        if (item.key === "esfahan_sale")     match = byId["MS-ESF-01"];
-        if (item.key === "esfahan_neighbor") match = byId["MS-ESF-02"];
-        if (item.key === "esfahan_admin")    match = byId["MS-ESF-03"];
+      const msKsh01 = normalizePct(byId["MS-KSH-01"]?.progress ?? byId["MS-KSH-01"]?.pct);
+      const msKsh02 = normalizePct(byId["MS-KSH-02"]?.progress ?? byId["MS-KSH-02"]?.pct);
+      const msEsf01 = normalizePct(byId["MS-ESF-01"]?.progress ?? byId["MS-ESF-01"]?.pct);
+      const msEsf02 = normalizePct(byId["MS-ESF-02"]?.progress ?? byId["MS-ESF-02"]?.pct);
+      const msEsf03 = normalizePct(byId["MS-ESF-03"]?.progress ?? byId["MS-ESF-03"]?.pct);
 
-        if (!match) {
-          match = list.find(m => {
-            const title = String(m.title || m.name || "");
-            if (item.key === "kashan_build")     return /کاشان.*(اجرا|پیشرفت)|kashan.*build/i.test(title);
-            if (item.key === "kashan_sale")      return /کاشان.*(فروش|سند|آسانسور)|kashan.*sale/i.test(title);
-            if (item.key === "esfahan_sale")     return /اصفهان.*(فروش|سند|قرارداد)|esfahan.*sale/i.test(title);
-            if (item.key === "esfahan_neighbor") return /همسایه|مذاکره|neighbor/i.test(title);
-            if (item.key === "esfahan_admin")    return /اداری|admin/i.test(title);
-            return false;
-          });
-        }
+      // در شیت، MS-KSH-01 با وزن 70% در کاشان و MS-ESF-01 با وزن 25% در اصفهان تعریف شده‌اند
+      const kashanBuildPct = msKsh01 !== null ? Math.round((msKsh01 / 100) * 70) : 70;
+      const esfahanSalePct = msEsf01 !== null ? Math.round((msEsf01 / 100) * 25) : 20;
 
-        if (!match) return item;
-        const raw = match.progress ?? match.pct;
-        if (raw === "" || raw === null || raw === undefined) return item;
-        const parsed = Number(raw);
-        if (!Number.isFinite(parsed)) return item;
-        // اگر کاشان در شیت اشتباهاً 100 خورده باشد ولی مقدار واقعی 70 است، در صورت نبود مقدار معتبر همان پیش‌فرض را نگه می‌دارد
-        return { ...item, progress: parsed };
+      const items = DEFAULT_ITEMS.map(item => {
+        if (item.key === "kashan_build")     return { ...item, progress: kashanBuildPct };
+        if (item.key === "kashan_sale")      return { ...item, progress: msKsh02 !== null ? Math.round(msKsh02) : 0 };
+        if (item.key === "esfahan_sale")     return { ...item, progress: esfahanSalePct };
+        if (item.key === "esfahan_neighbor") return { ...item, progress: msEsf02 !== null ? Math.round(msEsf02) : 0 };
+        if (item.key === "esfahan_admin")    return { ...item, progress: msEsf03 !== null ? Math.round(msEsf03) : 0 };
+        return item;
       });
+
+      const sheetTotal = normalizePct(
+        data?.kpis?.independent ?? data?.independent?.progressPct ?? data?.independentPct
+      );
+
+      return { items, totalPct: sheetTotal };
     }
 
     async function loadData() {
@@ -288,8 +292,8 @@
       try {
         const res = await fetch(WEBAPP_URL, { cache: "no-store" });
         const data = await res.json();
-        const items = extractIndependentFromWebApp(data);
-        renderDonut(items);
+        const { items, totalPct } = extractIndependentFromWebApp(data);
+        renderDonut(items, totalPct);
         document.getElementById("syncStatus").textContent = "به‌روز";
       } catch {
         document.getElementById("syncStatus").textContent = "ثابت / آفلاین";
