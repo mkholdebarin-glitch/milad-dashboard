@@ -209,7 +209,7 @@
           <span class="delta-pill on-track" id="deltaPill">در حال محاسبه</span>
         </div>
         <div class="right-meta">
-          <span class="total-pct" id="totalPct">20.0%</span>
+          <span class="total-pct" id="totalPct">25.0%</span>
           <span class="badge" id="syncBadge">همگام با شیت</span>
         </div>
       </div>
@@ -271,16 +271,17 @@
             stroke-linecap="round"
             stroke-linejoin="round" />
 
+          <!-- نشانگر قله ۱۰۰٪ (درشت‌تر و پررنگ‌تر برای خوانایی موبایل) -->
           <g filter="url(#peakGlow)">
-            <polygon points="560,28 570,46 550,46" fill="#CBB470" />
+            <polygon points="560,25 573,47 547,47" fill="#f5df94" stroke="#080b10" stroke-width="1.2" />
           </g>
-          <text x="560" y="20" fill="#CBB470" font-size="11" font-weight="700" text-anchor="middle">قله ۱۰۰٪</text>
+          <text x="560" y="18" fill="#f5df94" font-size="13.5" font-weight="800" text-anchor="middle">قله ۱۰۰٪</text>
 
           <g id="nowMarker" transform="translate(218, 160)">
             <circle class="pulse-ring" cx="0" cy="0" r="9" fill="none" stroke="#38b28c" stroke-width="2.2" />
             <circle cx="0" cy="0" r="6.5" fill="#38b28c" stroke="#080b10" stroke-width="2" />
             <rect x="-54" y="-37" width="108" height="26" rx="13" fill="#131b26" stroke="#38b28c" stroke-width="1.6" />
-            <text id="nowTagText" x="0" y="-19" fill="#eef3f8" font-size="14.5" font-weight="700" text-anchor="middle">اینجا · 20%</text>
+            <text id="nowTagText" x="0" y="-19" fill="#eef3f8" font-size="14.5" font-weight="700" text-anchor="middle">اینجا · 25%</text>
           </g>
 
           <text x="118" y="215" fill="#8b9bb0" font-size="10" text-anchor="middle">شروع ۱۴۰۵/۰۹/۳۰</text>
@@ -301,18 +302,17 @@
     const DEFAULT_WEBAPP_URL = "https://script.google.com/macros/s/AKfycbwQmkoxubFSNAWYDutwDGwvw0LksTBS6YgNvR1IKXj0UkwgDJ0f3GpjD0gZBFmeJMp0/exec";
     const WEBAPP_URL = new URLSearchParams(window.location.search).get("api") || DEFAULT_WEBAPP_URL;
 
-    const INDEPENDENT_DEFAULTS = [
-      { id: "MS-KSH-01", weight: 50, progress: 70 },
-      { id: "MS-KSH-02", weight: 20, progress: 0 },
-      { id: "MS-ESF-01", weight: 24, progress: 20 },
-      { id: "MS-ESF-02", weight: 3,  progress: 0 },
-      { id: "MS-ESF-03", weight: 3,  progress: 0 }
-    ];
-
     function clampPct(v) {
       const n = Number(v);
       if (!Number.isFinite(n)) return 0;
       return Math.max(0, Math.min(100, n));
+    }
+
+    function normalizePct(val) {
+      if (val === "" || val === null || val === undefined) return null;
+      const num = Number(String(val).replace("%", "").trim());
+      if (!Number.isFinite(num)) return null;
+      return num > 0 && num <= 1 ? num * 100 : num;
     }
 
     function pctToY(pct) {
@@ -323,22 +323,19 @@
       const list = Array.isArray(raw?.projects)
         ? raw.projects.filter(p => p && p.group === "independent")
         : [];
-      if (!list.length) {
-        return Math.round(
-          INDEPENDENT_DEFAULTS.reduce((s, x) => s + (x.progress * x.weight) / 100, 0)
-        );
-      }
+      if (!list.length) return 50;
+
       const byId = {};
       list.forEach(p => { if (p && p.id) byId[String(p.id).trim()] = p; });
-      const merged = INDEPENDENT_DEFAULTS.map(def => {
-        const m = byId[def.id];
-        const v = m && m.progress !== "" && m.progress !== null && m.progress !== undefined
-          ? Number(m.progress) : def.progress;
-        return { ...def, progress: Number.isFinite(v) ? v : def.progress };
-      });
-      return Math.round(
-        merged.reduce((s, x) => s + (x.progress * x.weight) / 100, 0)
-      );
+
+      const msKsh01 = normalizePct(byId["MS-KSH-01"]?.progress ?? byId["MS-KSH-01"]?.pct);
+      const msEsf01 = normalizePct(byId["MS-ESF-01"]?.progress ?? byId["MS-ESF-01"]?.pct);
+
+      const kashanPct = msKsh01 !== null ? (msKsh01 / 100) * 70 : 70;
+      const esfahanPct = msEsf01 !== null ? (msEsf01 / 100) * 25 : 20;
+
+      // وزن هدف‌ها در شیت: کاشان 60%، اصفهان 40%
+      return Math.round((kashanPct * 0.6) + (esfahanPct * 0.4));
     }
 
     function computeAonePct(raw) {
@@ -358,16 +355,16 @@
     }
 
     const DEFAULT_DATA = {
-      overall: 20,
+      overall: 25,
       planned: 0,
       delta: 0,
       updatedAt: "۱۴۰۵/۰۹/۳۰",
       series: [
         { date: "۱۴۰۵/۰۹/۳۰", actual: 0, planned: 0 },
-        { date: "امروز", actual: 20, planned: 0 }
+        { date: "امروز", actual: 25, planned: 0 }
       ],
       pillars: [
-        { key: "independent", title: "پروژه‌های مستقل", weight: 50, value: 40, color: "#38b28c" },
+        { key: "independent", title: "پروژه‌های مستقل", weight: 50, value: 50, color: "#38b28c" },
         { key: "aone",        title: "پیشرفت AONE",     weight: 30, value: 0,  color: "#CBB470" },
         { key: "personal",    title: "پیشرفت شخصی",     weight: 20, value: 0,  color: "#5b9bd5" }
       ]
